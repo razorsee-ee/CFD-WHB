@@ -43,6 +43,9 @@ ap.add_argument("--skirt_thick", type=float, default=0.0,
                 help="skirt thickness, m (0 = one coarse cell, as before); with it the sh4end skirt starts right at the SH4 end")
 ap.add_argument("--refine", default="", help="local refinement box in the side section 'x0,z0,x1,z1' (m), full width; "
                 "cells are split in x and z (refineMesh) --refine_levels times")
+ap.add_argument("--bundle_nx", type=int, default=0,
+                help="minimum number of cells across each bundle along the gas (0 = one per cell size); thin porous "
+                     "zones lose resistance at 1-3 cells (docs/audit/sponge_tests.md), 6-8 recommended")
 ap.add_argument("--refine_levels", type=int, default=2, help="number of 2x refinement levels inside --refine")
 ap.add_argument("--extra_water_t_h", type=float, default=14.0, help="unmetered water into the furnace, t/h (added to gas H2O)")
 ap.add_argument("--extra_air_nm3_h", type=float, default=10000.0, help="unmetered air (burners), Nm3/h")
@@ -167,7 +170,7 @@ def sections(x_from, x_to, bundles):
     for name, b0, b1 in bundles:
         if b0 > x + 1e-9:
             secs.append((b0 - x, n_cells(b0 - x)))
-        nb = max(1, round((b1 - b0) / R))
+        nb = max(1, round((b1 - b0) / R), a.bundle_nx)
         secs.append((b1 - b0, nb))
         x = b1
     if x_to > x + 1e-9:
@@ -1050,7 +1053,7 @@ runApplication reconstructPar -latestTime
     f"MDOT {MDOT}\nCP {CP}\nT_IN {T_IN}\nP_ABS {P_ABS}\nM_GAS {M_GAS}\nwall_R {a.wall_R}\n"
     f"bundle_fac {a.bundle_fac}\nbundle_R {a.bundle_R}\ndust_frac {a.dust_frac}\n"
     f"hopper_fill {a.hopper_fill}\nabsorb {a.absorb}\nduct_R {DUCT_R}\nscenario {a.scenario}\n"
-    f"RES {a.res}\nNY {a.ny}\nrefine {a.refine or '-'}:{a.refine_levels}\nZ_ASH {Z_ASH}\n"
+    f"RES {a.res}\nNY {a.ny}\nbundle_nx {a.bundle_nx}\nrefine {a.refine or '-'}:{a.refine_levels}\nZ_ASH {Z_ASH}\n"
     f"steam_kg_s {a.steam_kg_s}\nspray_kg_s {a.spray_kg_s}\nspray_h {a.spray_h}\n"
     f"spray_split {'0,0,1' if a.legacy_props else a.spray_split}\nlegacy_props {int(a.legacy_props)}\n"
     f"bundle_dp_fac {a.bundle_dp_fac}\n"
