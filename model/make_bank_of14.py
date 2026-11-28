@@ -29,23 +29,29 @@ ap.add_argument("case")
 ap.add_argument("--U0", type=float, default=5.0, help="superficial gas velocity upstream of the bundle, m/s")
 ap.add_argument("--T", type=float, default=670.0, help="gas temperature, C (properties)")
 ap.add_argument("--bundle", choices=["SH", "EVAP"], default="SH")
-ap.add_argument("--ncol", type=int, default=5, help="tube columns (lanes) across, cyclic top/bottom")
+ap.add_argument("--ncol", type=int, default=4, help="tube columns (lanes) across, cyclic top/bottom; even: neighbouring gap jets flap in antiphase (docs/audit/bank_cfd_research.md)")
 ap.add_argument("--deposit", type=float, default=0.0, help="uniform deposit layer on the tubes, mm")
 ap.add_argument("--transient", type=float, default=0.0, help="transient run up to this time, s (0 = steady)")
 ap.add_argument("--iters", type=int, default=3000, help="steady iterations")
 ap.add_argument("--np", type=int, default=8)
 ap.add_argument("--nt", type=int, default=24, help="cells per quarter of the circumference")
-ap.add_argument("--nr", type=int, default=30, help="cells along the radius (tube wall -> box edge)")
+ap.add_argument("--nr", type=int, default=40, help="cells along the radius (tube wall -> box edge)")
+ap.add_argument("--rad_grad", type=float, default=80.0, help="radial grading (box edge / wall cell); 80 with nr 40 -> first cell ~3e-5 m, y+ < 1")
 ap.add_argument("--x_in", type=float, default=0.6, help="inlet length before the bundle, m")
-ap.add_argument("--tail", type=float, default=3.0, help="outlet length behind the bundle, m")
-ap.add_argument("--laminar", action="store_true", help="no turbulence model (2D 'DNS-like', transient only)")
+ap.add_argument("--tail", type=float, default=1.5, help="outlet length behind the bundle, m")
+ap.add_argument("--model", choices=["SST", "SSTLM", "laminar"], default="SST",
+                help="kOmegaSST, kOmegaSSTLM (transition, Re 2-6e3 has laminar boundary layers), or none")
+ap.add_argument("--laminar", action="store_true", help="same as --model laminar")
+ap.add_argument("--nu", type=float, default=0.0, help="override the kinematic viscosity (e.g. to match a reference Re)")
 ap.add_argument("--angle", type=float, default=1.0, help="inflow angle, deg (breaks the symmetry)")
 a = ap.parse_args()
 
 # Gas: same as the boiler model (make_case_of14.py, corrected properties)
 P_ABS, M_GAS, MU = 111800.0, 28.0, 3.89e-5
 RHO = P_ABS * M_GAS / (8314.0 * (a.T + 273.15))
-NU = MU / RHO
+NU = a.nu if a.nu > 0 else MU / RHO
+if a.laminar:
+    a.model = "laminar"
 S1 = g.S_TRANS
 D = g.D_TUBE + 2 * a.deposit / 1000
 r = D / 2
@@ -129,7 +135,7 @@ n_t, n_r = a.nt, a.nr
 c45 = r / math.sqrt(2)
 # radial grading (box edge / wall cell size) so that the first cell is ~0.1 mm (y+ ~ 1 at 5-10 m/s)
 L_rad = BOX * math.sqrt(2) - r          # longest radial line (to the box corner)
-rad_grad = 25.0
+rad_grad = a.rad_grad
 DX_IO = S1 / 2 / n_t * 2                # inlet/outlet cell size ~ box edge cell size (along y)
 
 
@@ -205,9 +211,11 @@ defaultPatch {{ name frontAndBack; type empty; }}
 
 # ---------------------------------------------------------------- physics
 write("constant/physicalProperties", f"viscosityModel  constant;\nnu {NU:.6g};\n")
-write("constant/momentumTransport", "simulationType laminar;\nlaminar { model Stokes; viscosityModel Newtonian; }\n"
-      if a.laminar else "simulationType RAS;\nRAS\n{\n    model kOmegaSST;\n    turbulence on;\n"
-      "    viscosityModel Newtonian;\n}\n")
+if a.model == "laminar":
+    write("constant/momentumTransport", "simulationType laminar;\nlaminar { model Stokes; viscosityModel Newtonian; }\n")
+else:
+    write("constant/momentumTransport", "simulationType RAS;\nRAS\n{\n    model "
+          + ("kOmegaSST" if a.model == "SST" else "kOmegaSSTLM") + ";\n    turbulence on;\n    viscosityModel Newtonian;\n}\n")
 
 k_in = 1.5 * (0.05 * a.U0) ** 2
 om_in = math.sqrt(k_in) / (0.09 ** 0.25 * 0.01)
@@ -239,12 +247,19 @@ field("k", "volScalarField", "[0 2 -2 0 0 0 0]", f"uniform {k_in:.5g}",
 field("omega", "volScalarField", "[0 0 -1 0 0 0 0]", f"uniform {om_in:.5g}",
       "type fixedValue; value $internalField;", "type inletOutlet; inletValue $internalField; value $internalField;",
       "type omegaWallFunction; value $internalField;")
+if a.model == "SSTLM":
+    tu = 5.0   # inlet turbulence intensity, % (k_in)
+    re_tt = 803.73 * (tu + 0.6067) ** -1.027      # Langtry-Menter correlation for the free-stream Re_theta_t
+    field("ReThetat", "volScalarField", "[0 0 0 0 0 0 0]", f"uniform {re_tt:.4g}",
+          "type fixedValue; value $internalField;", "type zeroGradient;", "type zeroGradient;")
+    field("gammaInt", "volScalarField", "[0 0 0 0 0 0 0]", "uniform 1",
+          "type fixedValue; value $internalField;", "type zeroGradient;", "type zeroGradient;")
 field("nut", "volScalarField", "[0 2 -1 0 0 0 0]", "uniform 0",
       "type calculated; value uniform 0;", "type calculated; value uniform 0;",
       "type nutLowReWallFunction; value uniform 0;")
 
 if a.transient > 0:
-    ctrl = (f"endTime {a.transient};\ndeltaT 1e-5;\nadjustTimeStep yes;\nmaxCo 2;\nmaxDeltaT 1e-3;\n"
+    ctrl = (f"endTime {a.transient};\ndeltaT 1e-5;\nadjustTimeStep yes;\nmaxCo 1.5;\nmaxDeltaT 1e-3;\n"
             f"writeControl adjustableRunTime;\nwriteInterval {a.transient / 10:g};\npurgeWrite 2;")
     wctl = "writeControl timeStep; writeInterval 5;"
 else:
@@ -284,6 +299,8 @@ divSchemes
     div(phi,U) {'bounded ' if steady else ''}Gauss linearUpwind limited;
     div(phi,k) {'bounded ' if steady else ''}Gauss limitedLinear 1;
     div(phi,omega) {'bounded ' if steady else ''}Gauss limitedLinear 1;
+    div(phi,gammaInt) {'bounded ' if steady else ''}Gauss linearUpwind grad;
+    div(phi,ReThetat) {'bounded ' if steady else ''}Gauss linearUpwind grad;
     div((nuEff*dev2(T(grad(U))))) Gauss linear;
 }}
 laplacianSchemes {{ default Gauss linear corrected; }}
@@ -295,8 +312,8 @@ write("system/fvSolution", """solvers
 {
     p { solver GAMG; smoother GaussSeidel; tolerance 1e-7; relTol 0.05; }
     pFinal { $p; relTol 0; }
-    "(U|k|omega)" { solver smoothSolver; smoother symGaussSeidel; tolerance 1e-8; relTol 0.1; }
-    "(U|k|omega)Final" { $U; relTol 0; }
+    "(U|k|omega|gammaInt|ReThetat)" { solver smoothSolver; smoother symGaussSeidel; tolerance 1e-8; relTol 0.1; }
+    "(U|k|omega|gammaInt|ReThetat)Final" { $U; relTol 0; }
 }
 """ + ("""SIMPLE
 {
@@ -316,7 +333,7 @@ write("system/decomposeParDict", f"numberOfSubdomains {a.np};\ndecomposer scotch
 A_CH = a.ncol * S1 * DZ
 (case / "case_info.txt").write_text(
     f"bundle {a.bundle}\nU0 {a.U0}\nT {a.T}\nrho {RHO:.6g}\nnu {NU:.6g}\nD {D}\nS1 {S1}\nncol {a.ncol}\nntubes {N}\n"
-    f"A_channel {A_CH:.6g}\ndeposit_mm {a.deposit}\ntransient {a.transient}\nlaminar {int(a.laminar)}\n"
+    f"A_channel {A_CH:.6g}\ndeposit_mm {a.deposit}\ntransient {a.transient}\nmodel {a.model}\n"
     f"mesh {a.nt}x{a.nr}\n")
 sigma = 1 - D / S1
 umax = a.U0 / sigma
