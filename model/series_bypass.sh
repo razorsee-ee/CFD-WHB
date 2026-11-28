@@ -2,6 +2,7 @@
 # Bypass-closing series under the bundles (simple -> radical), calibrated model, OpenFOAM-14.
 #
 #   bash model/series_bypass.sh <cores> <variant names ...>      (no names = all)
+# Env: PREFIX (bypass15), RES (0.15), CAL (calibration args, see run_series_of14.sh).
 #
 # Mesh 0.15 m, 2 passes (3000 + 1500 iterations) with steam coupling. Skirt places (gaps between bundles):
 # evap (after EVAP), sh1/sh2/sh3 (after SH IIIb/IIIa/II), sh4end (right behind SH I). Depth = from the bundle
@@ -18,10 +19,10 @@ V=(
   "v6_part_full|6 Partitions to hopper floor, sealed|--skirts evap:13,sh1:13,sh2:13,sh3:13,sh4end:13"
   "v7_hop95|7 Right hopper 95 % (false floor under bundles)|--hopper2_fill 0.95"
 )
-SEL=()
-for v in "${V[@]}"; do
-    n=${v%%|*}
-    if [ $# -eq 0 ] || [[ " $* " == *" $n "* ]]; then SEL+=("$v"); fi
+SEL=()                   # in the order given on the command line (all, in list order, if none given)
+if [ $# -eq 0 ]; then SEL=("${V[@]}"); fi
+for n in "$@"; do
+    for v in "${V[@]}"; do [ "${v%%|*}" = "$n" ] && SEL+=("$v"); done
 done
 REPO=$(cd "$(dirname "$0")/.." && pwd)
-exec bash "$REPO/model/run_series_of14.sh" bypass15 0.15 "$NP" 2 "${SEL[@]}"
+exec bash "$REPO/model/run_series_of14.sh" "${PREFIX:-bypass15}" "${RES:-0.15}" "$NP" 2 "${SEL[@]}"

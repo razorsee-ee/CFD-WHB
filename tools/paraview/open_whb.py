@@ -37,5 +37,10 @@ if os.path.exists(zd):
             d = Show(b, view)
             d.SetRepresentationType("Surface")
             d.AmbientColor = d.DiffuseColor = [1.0, 0.25, 0.25]
-SetActiveSource(FindSource("WHB_slice"))
+sl = FindSource("WHB_slice")
+SetActiveSource(sl)
+if os.environ.get("WHB_EDGES"):          # WHB_EDGES=1 paraview --script=... : show the mesh on the slice
+    sl.Triangulatetheslice = 0           # the cut of hex cells, not ParaView's triangles
+    sl.Crinkleslice = 1                  # whole cells along the plane (plane lies on cell faces at mid-width)
+    GetDisplayProperties(sl, view).SetRepresentationType("Surface With Edges")
 Render()
