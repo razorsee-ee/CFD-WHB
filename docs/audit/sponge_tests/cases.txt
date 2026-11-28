@@ -1,0 +1,24 @@
+# T1/T2: 1-D, velocity and table; big-model-like mesh (dx 0.26, 3 zone cells) and fine (dx 0.026, 30 cells)
+v_R0_u2_c3 --u 2 --table R0 --slip --dx 0.26 --zone_cells 3 --iters 1500
+v_R0_u4_c3 --u 4 --table R0 --slip --dx 0.26 --zone_cells 3 --iters 1500
+v_R0_u7_c3 --u 7 --table R0 --slip --dx 0.26 --zone_cells 3 --iters 1500
+v_R0_u10_c3 --u 10 --table R0 --slip --dx 0.26 --zone_cells 3 --iters 1500
+v_R005_u2_c3 --u 2 --table R005 --slip --dx 0.26 --zone_cells 3 --iters 1500
+v_R005_u4_c3 --u 4 --table R005 --slip --dx 0.26 --zone_cells 3 --iters 1500
+v_R005_u7_c3 --u 7 --table R005 --slip --dx 0.26 --zone_cells 3 --iters 1500
+v_R005_u10_c3 --u 10 --table R005 --slip --dx 0.26 --zone_cells 3 --iters 1500
+v_R0_u2_c30 --u 2 --table R0 --slip --dx 0.026 --zone_cells 30 --iters 2000
+v_R0_u7_c30 --u 7 --table R0 --slip --dx 0.026 --zone_cells 30 --iters 2000
+v_R0_u10_c30 --u 10 --table R0 --slip --dx 0.026 --zone_cells 30 --iters 2000
+# T3: mesh along x, u 7, R0 (largest NTU)
+m_c1 --u 7 --table R0 --slip --dx 0.78 --zone_cells 1 --iters 1500
+m_c2 --u 7 --table R0 --slip --dx 0.39 --zone_cells 2 --iters 1500
+m_c5 --u 7 --table R0 --slip --dx 0.156 --zone_cells 5 --iters 1500
+m_c10 --u 7 --table R0 --slip --dx 0.078 --zone_cells 10 --iters 1500
+m_c3_fineout --u 7 --table R0 --slip --dx 0.05 --zone_cells 3 --iters 1500
+m_mis03 --u 7 --table R0 --slip --misalign 0.3 --iters 1500
+m_mis026 --u 7 --table R0 --slip --misalign 0.26 --iters 1500
+# single-cell zones (GAMG needs > ~20 cells: coarse outside)
+m_c1 --u 7 --table R0 --slip --dx 0.26 --zone_cells 1 --iters 1500
+evap_c1 --u 7 --table R0 --slip --dx 0.3 --zone_cells 1 --L 0.264 --fx 14.18 --iters 1500
+evap_c10 --u 7 --table R0 --slip --dx 0.0264 --zone_cells 10 --L 0.264 --fx 14.18 --iters 2000

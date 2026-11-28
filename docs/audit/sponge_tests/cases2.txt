@@ -1,0 +1,9 @@
+# T4/T5: 2-D channel 8.7 m high, zone 6.7 m (z 2..8.7) over a 2 m open gap; inlet 6 m/s; noSlip walls
+g_ke --u 6 --H 8.7 --zb 2.0 --nz 58 --dx 0.1 --zone_cells 8 --up 4 --down 8 --iters 4000
+g_lam --u 6 --H 8.7 --zb 2.0 --nz 58 --dx 0.1 --zone_cells 8 --up 4 --down 8 --iters 4000 --turb laminar
+g_ke_grav --u 6 --H 8.7 --zb 2.0 --nz 58 --dx 0.1 --zone_cells 8 --up 4 --down 8 --iters 4000 --gravity
+g_ke_iso --u 6 --H 8.7 --zb 2.0 --nz 58 --dx 0.1 --zone_cells 8 --up 4 --down 8 --iters 4000 --fz 12.73
+g_ke_dp1 --u 6 --H 8.7 --zb 2.0 --nz 58 --dx 0.1 --zone_cells 8 --up 4 --down 8 --iters 4000 --fx 6.36
+g_ke_R0 --u 6 --H 8.7 --zb 2.0 --nz 58 --dx 0.1 --zone_cells 8 --up 4 --down 8 --iters 4000 --table R0
+g_ke_big --u 6 --H 8.7 --zb 2.0 --nz 29 --dx 0.26 --zone_cells 3 --up 4 --down 8 --iters 4000
+g_ke_big_grav --u 6 --H 8.7 --zb 2.0 --nz 29 --dx 0.26 --zone_cells 3 --up 4 --down 8 --iters 4000 --gravity
