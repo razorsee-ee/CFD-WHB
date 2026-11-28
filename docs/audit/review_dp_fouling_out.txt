@@ -1,0 +1,79 @@
+DCS SH heat (CoolProp, 40.5 bar): 8.31 MW; by stage I/II/IIIa/IIIb 2.12/2.29/2.12/1.78
+odds exponents n (IIIb/IIIa/II/I) from CFD v0 dp x1 -> x2: 1.17/1.01/1.05/0.73
+
+1. SH bundle dp at u0 5 m/s, 670 C (Pa per bundle; Eu per row on u_max in brackets)
+  model (Eu 0.159, clean): 24.8 Pa
+  deposit  0 mm (d 38, sigma 0.62): Gaddis   22.9 (0.147)  Gaddis 4x3 groups   25.2 (0.162)  norm[mem]   32.1 (0.206)  bridged triplets   19.5  | x model: 0.92 / 1.02 / 1.30 / 0.79
+  deposit  2 mm (d 42, sigma 0.58): Gaddis   27.4 (0.154)  Gaddis 4x3 groups   31.1 (0.175)  norm[mem]   37.8 (0.213)  bridged triplets   25.6  | x model: 1.11 / 1.26 / 1.53 / 1.03
+  deposit  4 mm (d 46, sigma 0.54): Gaddis   33.3 (0.162)  Gaddis 4x3 groups   38.8 (0.189)  norm[mem]   44.3 (0.216)  bridged triplets   33.6  | x model: 1.35 / 1.56 / 1.79 / 1.36
+  deposit  6 mm (d 50, sigma 0.50): Gaddis   40.7 (0.170)  Gaddis 4x3 groups   48.2 (0.201)  norm[mem]   51.0 (0.213)  bridged triplets   44.3  | x model: 1.64 / 1.95 / 2.06 / 1.79
+  deposit  8 mm (d 54, sigma 0.46): Gaddis   49.5 (0.175)  Gaddis 4x3 groups   59.5 (0.210)  norm[mem]   56.8 (0.201)  bridged triplets   58.7  | x model: 2.00 / 2.40 / 2.29 / 2.37
+  deposit 10 mm (d 58, sigma 0.42): Gaddis   60.8 (0.179)  Gaddis 4x3 groups   74.1 (0.218)  norm[mem]   71.8 (0.211)  bridged triplets   78.6  | x model: 2.45 / 2.99 / 2.90 / 3.17
+  deposit 12 mm (d 62, sigma 0.38): Gaddis   81.6 (0.197)  Gaddis 4x3 groups  102.4 (0.247)  norm[mem]   92.6 (0.223)  bridged triplets  106.6  | x model: 3.29 / 4.13 / 3.74 / 4.30
+  bridged + 15 mm lateral growth (sigma 0.32): 175 Pa, x7.1
+  bridged + 20 mm lateral growth (sigma 0.22): 471 Pa, x19.0
+
+2. dp factor -> shares -> R fitting DCS SH heat (1-D, full mixing in the gaps)
+  fac | shares IIIb/IIIa/II/I | R fit | Q I/II/IIIa/IIIb, MW | steam after I/II/IIIa, out | gas after IIIb/IIIa/II/I (mixed) | bundle exit IIIb/IIIa/II/I | U
+  DCS |  | | 2.12/2.29/2.12/1.78 | 291/343/395, 441 | 681/655/621/618
+     1 | 0.90/0.66/0.56/0.67 | 0.0575 | 2.31/2.12/1.99/1.88 | 295/343/391, 432 | 688/668/648/626 | 689/663/637/619 | 14.4
+   1.5 | 0.85/0.56/0.45/0.60 | 0.0565 | 2.32/2.10/1.99/1.90 | 295/343/391, 432 | 687/668/648/626 | 688/659/630/616 | 14.4
+     2 | 0.80/0.49/0.38/0.55 | 0.0556 | 2.32/2.08/1.98/1.91 | 295/342/390, 432 | 687/668/648/626 | 686/654/623/613 | 14.4
+     3 | 0.71/0.39/0.29/0.48 | 0.0540 | 2.34/2.05/1.98/1.94 | 296/342/389, 432 | 687/668/648/626 | 684/645/609/608 | 14.5
+     4 | 0.64/0.32/0.23/0.42 | 0.0525 | 2.36/2.01/1.97/1.97 | 296/341/389, 432 | 687/668/648/626 | 681/637/595/603 | 14.6
+     6 | 0.53/0.24/0.16/0.35 | 0.0497 | 2.39/1.95/1.96/2.01 | 297/340/388, 432 | 686/667/648/626 | 675/620/569/593 | 14.8
+    10 | 0.38/0.16/0.10/0.27 | 0.0447 | 2.46/1.83/1.93/2.09 | 298/339/386, 432 | 686/667/649/626 | 661/586/519/575 | 15.4
+    20 | 0.21/0.08/0.05/0.18 | 0.0337 | 2.66/1.54/1.84/2.27 | 303/337/381, 432 | 684/666/651/626 | 619/507/421/533 | 17.4
+    40 | 0.11/0.04/0.03/0.12 | 0.0128 | 3.17/1.02/1.55/2.56 | 314/337/374, 432 | 682/666/655/626 | 511/393/337/439 | 23.6
+  R 0.04: needs dp factor ~14, shares 0.29/0.12/0.07/0.23, Q I/II/IIIa/IIIb 2.54/1.70/1.90/2.17
+  R 0.03: needs dp factor ~24, shares 0.18/0.07/0.04/0.17, Q I/II/IIIa/IIIb 2.74/1.44/1.80/2.33
+  R 0.02: needs dp factor ~33, shares 0.13/0.05/0.03/0.14, Q I/II/IIIa/IIIb 2.98/1.18/1.67/2.47
+  R 0.015: needs dp factor ~38, shares 0.11/0.05/0.03/0.12, Q I/II/IIIa/IIIb 3.11/1.07/1.59/2.53
+  stage-heat misfit vs DCS (rms, MW) by fac: 1: 0.15, 1.5: 0.16, 2: 0.17, 3: 0.20, 4: 0.22, 6: 0.26, 10: 0.34, 20: 0.54, 40: 0.95
+  parallel-path trend beyond x2 (odds ~ fac^0.5):
+   fac   3: shares 0.77/0.44/0.33/0.50, R fit 0.0549
+   fac   4: shares 0.74/0.40/0.30/0.46, R fit 0.0542
+   fac   6: shares 0.70/0.36/0.26/0.41, R fit 0.0532
+   fac  10: shares 0.64/0.30/0.22/0.35, R fit 0.0517
+   fac  20: shares 0.56/0.23/0.16/0.28, R fit 0.0491
+   fac  40: shares 0.47/0.18/0.12/0.21, R fit 0.0458
+
+  bundle dp per stage at the through-velocity (u_front ~ all gas at 680 C):
+   fac    1: dp IIIb/IIIa/II/I 41/22/16/23 Pa, sum 103 Pa
+   fac  1.5: dp IIIb/IIIa/II/I 55/24/16/28 Pa, sum 123 Pa
+   fac    2: dp IIIb/IIIa/II/I 65/25/15/31 Pa, sum 136 Pa
+   fac    3: dp IIIb/IIIa/II/I 78/23/13/35 Pa, sum 148 Pa
+   fac    4: dp IIIb/IIIa/II/I 84/21/11/37 Pa, sum 152 Pa
+   fac    6: dp IIIb/IIIa/II/I 85/18/8/38 Pa, sum 148 Pa
+   fac   10: dp IIIb/IIIa/II/I 73/13/5/38 Pa, sum 129 Pa
+   fac   20: dp IIIb/IIIa/II/I 46/7/3/35 Pa, sum 91 Pa
+   fac   40: dp IIIb/IIIa/II/I 24/4/1/29 Pa, sum 58 Pa
+   (u_front 7.22 m/s; CFD boiler dp: 126 Pa at x1, 187 Pa at x2)
+
+3. 2500 m2 SH (x1.416 per stage, extra depth -> bundle dp also x1.416) with partitions
+  1-D offset: base gives gas 626 C vs DCS 618 -> add -7.7 K to gas outlet
+  scenario | R | fac | layout | shares | SH MW | steam (no spray) | gas out (DCS-corr.)
+  calibration, dp x1 | 0.0575 | 1 | now 1766, no partitions | 0.90/0.66/0.56/0.67 | 8.31 | 432 | 626 (618)
+  calibration, dp x1 | 0.0575 | 1 | 2500, no partitions | 0.86/0.58/0.47/0.61 | 10.25 | 484 | 610 (602)
+  calibration, dp x1 | 0.0575 | 1 | 2500 + partitions gap 0.5 m (v5) | 0.87/0.75/0.73/0.86 | 10.44 | 489 | 608 (601)
+  calibration, dp x1 | 0.0575 | 1 | 2500 + sealed partitions (v6) | 0.87/0.76/0.76/0.87 | 10.45 | 489 | 608 (600)
+  calibration, dp x2 | 0.0556 | 2 | now 1766, no partitions | 0.80/0.49/0.38/0.55 | 8.31 | 432 | 626 (618)
+  calibration, dp x2 | 0.0556 | 2 | 2500, no partitions | 0.73/0.40/0.30/0.49 | 10.16 | 481 | 611 (603)
+  calibration, dp x2 | 0.0556 | 2 | 2500 + partitions gap 0.5 m (v5) | 0.75/0.60/0.57/0.79 | 10.48 | 490 | 608 (600)
+  calibration, dp x2 | 0.0556 | 2 | 2500 + sealed partitions (v6) | 0.75/0.61/0.60/0.81 | 10.50 | 490 | 608 (600)
+  hypothesis: R 0.03, dp to match DCS | 0.0300 | 23.5 | now 1766, no partitions | 0.18/0.07/0.04/0.17 | 8.31 | 432 | 626 (618)
+  hypothesis: R 0.03, dp to match DCS | 0.0300 | 23.5 | 2500, no partitions | 0.13/0.05/0.03/0.13 | 8.75 | 444 | 622 (614)
+  hypothesis: R 0.03, dp to match DCS | 0.0300 | 23.5 | 2500 + partitions gap 0.5 m (v5) | 0.14/0.11/0.09/0.38 | 10.77 | 498 | 606 (598)
+  hypothesis: R 0.03, dp to match DCS | 0.0300 | 23.5 | 2500 + sealed partitions (v6) | 0.14/0.12/0.10/0.41 | 10.91 | 502 | 604 (597)
+  hypothesis: R 0.02, dp to match DCS | 0.0200 | 33.2 | now 1766, no partitions | 0.13/0.05/0.03/0.14 | 8.31 | 432 | 626 (618)
+  hypothesis: R 0.02, dp to match DCS | 0.0200 | 33.2 | 2500, no partitions | 0.09/0.04/0.02/0.11 | 8.22 | 429 | 626 (619)
+  hypothesis: R 0.02, dp to match DCS | 0.0200 | 33.2 | 2500 + partitions gap 0.5 m (v5) | 0.10/0.08/0.06/0.33 | 10.85 | 500 | 605 (597)
+  hypothesis: R 0.02, dp to match DCS | 0.0200 | 33.2 | 2500 + sealed partitions (v6) | 0.10/0.08/0.07/0.35 | 11.05 | 505 | 603 (596)
+  normative clean R 0.01, dp x1 | 0.0100 | 1 | 1766 cleaned, no partitions | 0.90/0.66/0.56/0.67 | 14.98 | 611 | 571 (563)
+  normative clean R 0.01, dp x1 | 0.0100 | 1 | 2500, no partitions | 0.86/0.58/0.47/0.61 | 16.31 | 647 | 560 (553)
+  normative clean R 0.01, dp x1 | 0.0100 | 1 | 2500 + partitions gap 0.5 m (v5) | 0.87/0.75/0.73/0.86 | 16.66 | 656 | 557 (550)
+  normative clean R 0.01, dp x1 | 0.0100 | 1 | 2500 + sealed partitions (v6) | 0.87/0.76/0.76/0.87 | 16.68 | 657 | 557 (550)
+  normative R 0.01, dp x1.3 | 0.0100 | 1.3 | 1766 cleaned, no partitions | 0.87/0.60/0.49/0.63 | 14.84 | 608 | 572 (565)
+  normative R 0.01, dp x1.3 | 0.0100 | 1.3 | 2500, no partitions | 0.82/0.51/0.40/0.57 | 16.15 | 643 | 562 (554)
+  normative R 0.01, dp x1.3 | 0.0100 | 1.3 | 2500 + partitions gap 0.5 m (v5) | 0.83/0.70/0.68/0.84 | 16.59 | 654 | 558 (550)
+  normative R 0.01, dp x1.3 | 0.0100 | 1.3 | 2500 + sealed partitions (v6) | 0.83/0.71/0.71/0.85 | 16.61 | 655 | 558 (550)
