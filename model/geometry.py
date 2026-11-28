@@ -20,6 +20,7 @@ BUNDLE_DEPTH = 6.7       # bundles in the gas below the ceiling
 Z_HOP = Z_CEIL - BUNDLE_DEPTH   # bundle bottoms = hopper tops = ridge
 
 SHAFT = 3.7              # vertical duct along x
+CORNER = 0.95            # 45 deg chamfer where the duct's right wall meets the ceiling (sketch: 3.7/20.8 -> 4.65/19.81)
 X_APEX = 10.26           # ridge between the hoppers (sketch)
 
 # Inclined duct (sketch), points (x, z)

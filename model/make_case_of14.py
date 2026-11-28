@@ -43,6 +43,9 @@ ap.add_argument("--skirt_thick", type=float, default=0.0,
                 help="skirt thickness, m (0 = one coarse cell, as before); with it the sh4end skirt starts right at the SH4 end")
 ap.add_argument("--refine", default="", help="local refinement box in the side section 'x0,z0,x1,z1' (m), full width; "
                 "cells are split in x and z (refineMesh) --refine_levels times")
+ap.add_argument("--no_corner", action="store_true",
+                help="square corner where the vertical duct meets the ceiling (as before 29.11.2026); default: "
+                     "45 deg chamfer of geometry.CORNER from the sketch")
 ap.add_argument("--bundle_nx", type=int, default=0,
                 help="minimum number of cells across each bundle along the gas (0 = one per cell size); thin porous "
                      "zones lose resistance at 1-3 cells (docs/audit/sponge_tests.md), 6-8 recommended")
@@ -247,19 +250,43 @@ def hop_z(q, z):
     p0, p1, p2, p3 = q
     return (at_z(p0, p3, z), at_z(p1, p2, z), p2, p3)
 
-blocks = [
-    # name, (p0, p1, p2, p3) anticlockwise in (x, z); (n1, grading1), (n2, grading2)
-    ("incl", (g.BEND_INNER, g.BEND_OUTER, g.INLET_OUTER, g.INLET_INNER), (ns, "1"), (n_incl, "1")),
-    ("shaft", ((0, Zc), (g.SHAFT, Zc), g.BEND_OUTER, g.BEND_INNER), (ns, "1"), (n_shaft, "1")),
-    ("col", ((0, Zh), (g.SHAFT, Zh), (g.SHAFT, Zc), (0, Zc)), (ns, "1"), (nz_b, "1")),
-    ("left", ((g.SHAFT, Zh), (g.X_APEX, Zh), (g.X_APEX, Zc), (g.SHAFT, Zc)), grading_spec(sec_left), (nz_b, "1")),
+# name, (p0, p1, p2, p3) anticlockwise in (x, z); (n1, grading1), (n2, grading2)
+_incl = ("incl", (g.BEND_INNER, g.BEND_OUTER, g.INLET_OUTER, g.INLET_INNER), (ns, "1"), (n_incl, "1"))
+_col = ("col", ((0, Zh), (g.SHAFT, Zh), (g.SHAFT, Zc), (0, Zc)), (ns, "1"), (nz_b, "1"))
+_right = [
     ("right", ((g.X_APEX, Zh), (g.X_RIGHT, Zh), (g.X_RIGHT, Zc), (g.X_APEX, Zc)), grading_spec(sec_right), (nz_b, "1")),
     ("trans", ((g.X_RIGHT, Zh), (g.X_OUT, g.Z_OUT_BOT), (g.X_OUT, g.Z_OUT_TOP), (g.X_RIGHT, Zc)), (n_out, "1"), (nz_b, "1")),
     ("ext", ((g.X_OUT, g.Z_OUT_BOT), (xo_end, g.Z_OUT_BOT), (xo_end, g.Z_OUT_TOP), (g.X_OUT, g.Z_OUT_TOP)), (n_ext, "1"), (nz_b, "1")),
     ("hop1a", hop(((g.HOP1_BOT[0], 0), (split1, 0), (g.SHAFT, Zh), (0, Zh))), (ns, "1"), (nz_h, "1")),
-    ("hop1b", hop(((split1, 0), (g.HOP1_BOT[1], 0), (g.X_APEX, Zh), (g.SHAFT, Zh))), grading_spec(sec_left), (nz_h, "1")),
-    ("hop2", hop_z(((g.HOP2_BOT[0], 0), (g.HOP2_BOT[1], 0), (g.X_RIGHT, Zh), (g.X_APEX, Zh)), Z_ASH2), grading_spec(sec_right), (nz_h2, "1")),
 ]
+_hop2 = ("hop2", hop_z(((g.HOP2_BOT[0], 0), (g.HOP2_BOT[1], 0), (g.X_RIGHT, Zh), (g.X_APEX, Zh)), Z_ASH2), grading_spec(sec_right), (nz_h2, "1"))
+_hop1b = hop(((split1, 0), (g.HOP1_BOT[1], 0), (g.X_APEX, Zh), (g.SHAFT, Zh)))
+if a.no_corner:   # same block order as before the chamfer (identical mesh)
+    blocks = [_incl,
+              ("shaft", ((0, Zc), (g.SHAFT, Zc), g.BEND_OUTER, g.BEND_INNER), (ns, "1"), (n_shaft, "1")),
+              _col,
+              ("left", ((g.SHAFT, Zh), (g.X_APEX, Zh), (g.X_APEX, Zc), (g.SHAFT, Zc)), grading_spec(sec_left), (nz_b, "1")),
+              ] + _right + [("hop1b", _hop1b, grading_spec(sec_left), (nz_h, "1")), _hop2]
+else:
+    # chamfer triangle (SHAFT, Zc) - (SHAFT + C, Zc) - (SHAFT, Zc + C) as a block with a straight-angle vertex
+    # on the hypotenuse; the duct is split at Zc + C and the left column at SHAFT + C so that faces match
+    C, xc_ = g.CORNER, g.SHAFT + g.CORNER
+    n_c = n_cells(C)
+    t_ = C / (g.X_APEX - g.SHAFT)
+    hb0, hb1, hb2, hb3 = _hop1b
+    hb_mid = (hb0[0] + t_ * (hb1[0] - hb0[0]), hb0[1] + t_ * (hb1[1] - hb0[1]))
+    sec_left_b = sections(xc_, g.X_APEX, evap)
+    blocks = [_incl,
+              ("shaft", ((0, Zc + C), (g.SHAFT, Zc + C), g.BEND_OUTER, g.BEND_INNER), (ns, "1"), (max(1, n_shaft - n_c), "1")),
+              ("shaft_lo", ((0, Zc), (g.SHAFT, Zc), (g.SHAFT, Zc + C), (0, Zc + C)), (ns, "1"), (n_c, "1")),
+              ("corner", ((g.SHAFT, Zc), (xc_, Zc), (g.SHAFT + C / 2, Zc + C / 2), (g.SHAFT, Zc + C)), (n_c, "1"), (n_c, "1")),
+              _col,
+              ("left_a", ((g.SHAFT, Zh), (xc_, Zh), (xc_, Zc), (g.SHAFT, Zc)), (n_c, "1"), (nz_b, "1")),
+              ("left", ((xc_, Zh), (g.X_APEX, Zh), (g.X_APEX, Zc), (xc_, Zc)), grading_spec(sec_left_b), (nz_b, "1")),
+              ] + _right + [
+              ("hop1b_a", (hb0, hb_mid, (xc_, Zh), hb3), (n_c, "1"), (nz_h, "1")),
+              ("hop1b", (hb_mid, hb1, hb2, (xc_, Zh)), grading_spec(sec_left_b), (nz_h, "1")),
+              _hop2]
 
 
 def half_w(z):
@@ -281,7 +308,7 @@ def vertex(x, y, z):
 
 hexes = []
 faces_inlet, faces_outlet, faces_ash, faces_duct = [], [], [], []
-DUCT_SIDES = {"incl": (1, 3), "shaft": (1, 3), "col": (3,)}
+DUCT_SIDES = {"incl": (1, 3), "shaft": (1, 3), "shaft_lo": (3,), "col": (3,)}
 for name, quad, (n1, g1), (n2, g2) in blocks:
     front = [vertex(x, +half_w(z), z) for x, z in quad]
     back = [vertex(x, -half_w(z), z) for x, z in quad]
@@ -1053,7 +1080,7 @@ runApplication reconstructPar -latestTime
     f"MDOT {MDOT}\nCP {CP}\nT_IN {T_IN}\nP_ABS {P_ABS}\nM_GAS {M_GAS}\nwall_R {a.wall_R}\n"
     f"bundle_fac {a.bundle_fac}\nbundle_R {a.bundle_R}\ndust_frac {a.dust_frac}\n"
     f"hopper_fill {a.hopper_fill}\nabsorb {a.absorb}\nduct_R {DUCT_R}\nscenario {a.scenario}\n"
-    f"RES {a.res}\nNY {a.ny}\nbundle_nx {a.bundle_nx}\nrefine {a.refine or '-'}:{a.refine_levels}\nZ_ASH {Z_ASH}\n"
+    f"RES {a.res}\nNY {a.ny}\nbundle_nx {a.bundle_nx}\ncorner {0 if a.no_corner else g.CORNER}\nrefine {a.refine or '-'}:{a.refine_levels}\nZ_ASH {Z_ASH}\n"
     f"steam_kg_s {a.steam_kg_s}\nspray_kg_s {a.spray_kg_s}\nspray_h {a.spray_h}\n"
     f"spray_split {'0,0,1' if a.legacy_props else a.spray_split}\nlegacy_props {int(a.legacy_props)}\n"
     f"bundle_dp_fac {a.bundle_dp_fac}\n"
