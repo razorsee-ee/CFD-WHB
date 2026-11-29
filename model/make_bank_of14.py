@@ -30,7 +30,13 @@ ap.add_argument("--U0", type=float, default=5.0, help="superficial gas velocity 
 ap.add_argument("--T", type=float, default=670.0, help="gas temperature, C (properties)")
 ap.add_argument("--bundle", choices=["SH", "EVAP"], default="SH")
 ap.add_argument("--ncol", type=int, default=4, help="tube columns (lanes) across, cyclic top/bottom; even: neighbouring gap jets flap in antiphase (docs/audit/bank_cfd_research.md)")
-ap.add_argument("--deposit", type=float, default=0.0, help="uniform deposit layer on the tubes, mm")
+ap.add_argument("--deposit", type=float, default=0.0, help="deposit thickness, mm (uniform layer, or max of the wedge)")
+ap.add_argument("--dep_shape", choices=["uniform", "wedge"], default="uniform",
+                help="wedge: ash ridge on the windward side, thickness delta*(1 - phi/phi0) from the front "
+                     "stagnation point (phi0 = --dep_angle), flanks scoured clean, plus a thinner lee ridge "
+                     "--dep_rear * delta of the same shape")
+ap.add_argument("--dep_rear", type=float, default=0.3, help="lee ridge / windward ridge thickness (wedge)")
+ap.add_argument("--dep_angle", type=float, default=70.0, help="wedge half-angle phi0 around the stagnation point, deg")
 ap.add_argument("--transient", type=float, default=0.0, help="transient run up to this time, s (0 = steady)")
 ap.add_argument("--iters", type=int, default=3000, help="steady iterations")
 ap.add_argument("--np", type=int, default=8)
@@ -53,8 +59,23 @@ NU = a.nu if a.nu > 0 else MU / RHO
 if a.laminar:
     a.model = "laminar"
 S1 = g.S_TRANS
-D = g.D_TUBE + 2 * a.deposit / 1000
-r = D / 2
+R0 = g.D_TUBE / 2
+DEP = a.deposit / 1000
+
+
+def R(th):
+    """Tube + deposit outline radius at angle th (rad, from +x = downstream)."""
+    if a.dep_shape == "uniform":
+        return R0 + DEP
+    phi = abs(math.atan2(math.sin(th), math.cos(th)))       # 0 = lee stagnation, pi = windward
+    f_front = max(0.0, 1 - (math.pi - phi) / math.radians(a.dep_angle))
+    f_rear = max(0.0, 1 - phi / math.radians(a.dep_angle))
+    return R0 + DEP * (f_front + a.dep_rear * f_rear)
+
+
+_TH = [2 * math.pi * k / 720 for k in range(720)]
+D = 2 * max(R(t) * abs(math.sin(t)) for t in _TH)          # width across the flow -> u_max
+X_FRONT, X_REAR = R(math.pi), R(0.0)
 DZ = 0.01
 
 if a.bundle == "SH":   # 4 groups of 3 tubes, pitch 60 in a group, 100 between groups
@@ -62,10 +83,13 @@ if a.bundle == "SH":   # 4 groups of 3 tubes, pitch 60 in a group, 100 between g
 else:                  # evaporator: 4 tubes at 88 mm pitch
     xc = [k * 0.088 for k in range(4)]
 N = len(xc)
-if min(b - a_ for a_, b in zip(xc, xc[1:])) - D < 0.003:
+if min(b - a_ for a_, b in zip(xc, xc[1:])) - X_FRONT - X_REAR < 0.003:
     sys.exit(f"deposit {a.deposit} mm closes the gap between tubes (d {D * 1000:.0f} mm): not supported")
 if S1 - D < 0.01:
     sys.exit("deposit closes the lanes")
+BOX_MIN = min(0.03 + DEP, min(b - a_ for a_, b in zip(xc, xc[1:])) / 2)   # tightest O-grid box half-width
+if max(X_FRONT, X_REAR) > BOX_MIN - 0.002:
+    sys.exit("deposit reaches the O-grid box edge")
 
 # boxes around the tubes: edges half-way between neighbouring tubes, but not farther than 0.03 + deposit
 BOX = 0.03 + a.deposit / 1000
@@ -132,9 +156,8 @@ def block(quad, n1, n2, grad, faces=None):
 
 
 n_t, n_r = a.nt, a.nr
-c45 = r / math.sqrt(2)
 # radial grading (box edge / wall cell size) so that the first cell is ~0.1 mm (y+ ~ 1 at 5-10 m/s)
-L_rad = BOX * math.sqrt(2) - r          # longest radial line (to the box corner)
+L_rad = BOX * math.sqrt(2) - R0         # longest radial line (to the box corner)
 rad_grad = a.rad_grad
 DX_IO = S1 / 2 / n_t * 2                # inlet/outlet cell size ~ box edge cell size (along y)
 
@@ -142,7 +165,10 @@ DX_IO = S1 / 2 / n_t * 2                # inlet/outlet cell size ~ box edge cell
 def build_column():
     for (bl, br), x in zip(boxes, xc):
         yb, yt = -S1 / 2, S1 / 2
-        C = {"c_ru": (x + c45, c45), "c_lu": (x - c45, c45), "c_ld": (x - c45, -c45), "c_rd": (x + c45, -c45),
+        def P(deg):
+            t = math.radians(deg)
+            return (x + R(t) * math.cos(t), R(t) * math.sin(t))
+        C = {"c_ru": P(45), "c_lu": P(135), "c_ld": P(225), "c_rd": P(315),
              "b_ru": (br, yt), "b_lu": (bl, yt), "b_ld": (bl, yb), "b_rd": (br, yb)}
         quads = {"R": (C["c_rd"], C["c_ru"], C["b_ru"], C["b_rd"]),
                  "T": (C["c_ru"], C["c_lu"], C["b_lu"], C["b_ru"]),
@@ -156,9 +182,15 @@ def build_column():
             block(q, n_r, n_t, f"({rad_grad} 1 1)", faces=faces)
         for (p, q_), ang in (((C["c_rd"], C["c_ru"]), 0), ((C["c_ru"], C["c_lu"]), 90),
                              ((C["c_lu"], C["c_ld"]), 180), ((C["c_ld"], C["c_rd"]), 270)):
-            mx, my = x + r * math.cos(math.radians(ang)), r * math.sin(math.radians(ang))
-            for z in (0, DZ):
-                edges.append(f"    arc {V(p[0], p[1], z)} {V(q_[0], q_[1], z)} ({mx:.12g} {my + YO:.12g} {z:g})")
+            if a.dep_shape == "uniform":
+                mx, my = P(ang)
+                for z in (0, DZ):
+                    edges.append(f"    arc {V(p[0], p[1], z)} {V(q_[0], q_[1], z)} ({mx:.12g} {my + YO:.12g} {z:g})")
+            else:
+                for z in (0, DZ):
+                    pts = " ".join(f"({px:.12g} {py + YO:.12g} {z:g})"
+                                   for px, py in (P(ang - 45 + 90 * k / 16) for k in range(1, 16)))
+                    edges.append(f"    spline {V(p[0], p[1], z)} {V(q_[0], q_[1], z)} ({pts})")
     for i in range(N - 1):                       # gaps between tube boxes
         g0, g1 = boxes[i][1], boxes[i + 1][0]
         if g1 - g0 > 1e-9:
@@ -333,7 +365,7 @@ write("system/decomposeParDict", f"numberOfSubdomains {a.np};\ndecomposer scotch
 A_CH = a.ncol * S1 * DZ
 (case / "case_info.txt").write_text(
     f"bundle {a.bundle}\nU0 {a.U0}\nT {a.T}\nrho {RHO:.6g}\nnu {NU:.6g}\nD {D}\nS1 {S1}\nncol {a.ncol}\nntubes {N}\n"
-    f"A_channel {A_CH:.6g}\ndeposit_mm {a.deposit}\ntransient {a.transient}\nmodel {a.model}\n"
+    f"A_channel {A_CH:.6g}\ndeposit_mm {a.deposit}\ndep_shape {a.dep_shape}\ntransient {a.transient}\nmodel {a.model}\n"
     f"mesh {a.nt}x{a.nr}\n")
 sigma = 1 - D / S1
 umax = a.U0 / sigma

@@ -58,6 +58,6 @@ run_case sh_u7_tr    sh_u7_m24 --U0 7 --transient 2
 run_case sh_u3_tr    sh_u3_m24 --U0 3 --transient 2
 run_case sh_u5_lam   sh_u5_m24 --U0 5 --transient 2 --model laminar
 run_case ev_u5_tr    ev_u5_m24 --bundle EVAP --U0 5 --transient 2
-run_case sh_u5_dep8_tr sh_u5_dep8 --U0 5 --deposit 8 --transient 2
+run_case sh_u5_dep8w_tr sh_u5_dep8 --U0 5 --deposit 8 --dep_shape wedge --transient 2   # realistic: windward ridge, clean flanks
 run_case sh_u10_tr   sh_u10_m24 --U0 10 --transient 2
 echo "$(date '+%d.%m %H:%M') matrix done" >> "$OUT/progress.txt"
