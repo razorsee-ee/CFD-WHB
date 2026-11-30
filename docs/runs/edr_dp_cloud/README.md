@@ -143,6 +143,7 @@ DCS (`docs/edr/dcs_regimes.md`): газ на входе 768.7 °C, перед SH
 
 - `runs/<прогон>_summary.txt|json`, `_bundle_dp.json`, `_case_info.txt` — сводки второго захода:
   ref, edr65 (F 6.5), edr, fit042, fit0395 (= edr_fit), part0395, part048 (= edr_fit_part), Bref, Bfit.
+- `dp_bundles.png` — перепады давления: котёл по всем прогонам и по пучкам (ref / edr_fit / с перегородкой).
 - `views_hopper_ref.png`, `views_hopper_fit0395.png`, `views_hopper_part048.png` — скорость и T под пучками.
 - `model/bundle_dp.py` — Δp, Eu, расход и T вх/вых по пучкам из полей; `model/make_case_of14.py --t_in` — T газа на входе
   (по умолчанию 750 °C, как было).
