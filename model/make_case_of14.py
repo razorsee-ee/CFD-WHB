@@ -54,6 +54,8 @@ ap.add_argument("--extra_water_t_h", type=float, default=14.0, help="unmetered w
 ap.add_argument("--extra_air_nm3_h", type=float, default=10000.0, help="unmetered air (burners), Nm3/h")
 ap.add_argument("--extra_n2_nm3_h", type=float, default=2000.0, help="nitrogen from seals, Nm3/h")
 ap.add_argument("--o2", type=float, default=None, help="bring wet O2 up to this fraction by extra air (default: as it comes out)")
+ap.add_argument("--t_in", type=float, default=750.0,
+                help="gas temperature at the inlet (mixed gas from the cyclones), C; DCS regime A ~750, regime B 768.7")
 ap.add_argument("--steam_kg_s", type=float, default=15.9, help="steam through the superheaters before sprays, kg/s (DCS: 16.17 at outlet)")
 ap.add_argument("--spray_kg_s", type=float, default=0.25, help="spray water into steam (total), kg/s; split by --spray_split")
 ap.add_argument("--spray_h", type=float, default=1087.0, help="spray water enthalpy, kJ/kg (1087 = drum water at 250 C)")
@@ -139,7 +141,7 @@ X_CO2, X_H2O = _kmol["CO2"] / KMOL_H, _kmol["H2O"] / KMOL_H
 _mass = {k: _kmol[k] * _MW[k] for k in _kmol}
 M_GAS = round(sum(_mass.values()) / KMOL_H, 3)  # kg/kmol
 MDOT = KMOL_H * M_GAS / 3600    # kg/s
-T_IN = 750 + 273.15            # mixed gas from the cyclones (DCS: 754 and 746 C)
+T_IN = a.t_in + 273.15         # mixed gas from the cyclones (DCS regime A: 754 and 746 C)
 T_WALL = 250 + 273.15
 CP_GAS = round(1000 * sum(_mass[k] * _CP[k] for k in _mass) / sum(_mass.values()), 1)
 if a.legacy_props:
