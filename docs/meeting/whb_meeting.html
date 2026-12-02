@@ -1,0 +1,286 @@
+<title>Котёл-утилизатор WHB: сводка</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column for text and tables; figures break wider; a sticky contents strip on top */
+:root {
+  --bg: #f6f7f8; --paper: #ffffff; --fg: #1d2329; --muted: #5d6873; --line: #d9dee3;
+  --accent: #b5452a; --steam: #1f5fa8; --good: #2a7f3e; --warn: #a76c00;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15191d; --paper: #1d2228; --fg: #e4e8ec; --muted: #9aa5b0; --line: #313840;
+  --accent: #e8805f; --steam: #79a8e6; --good: #6cc184; --warn: #e0a83a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #15191d; --paper: #1d2228; --fg: #e4e8ec; --muted: #9aa5b0; --line: #313840;
+  --accent: #e8805f; --steam: #79a8e6; --good: #6cc184; --warn: #e0a83a; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 1080px; margin: 0 auto; padding-block: 28px 64px; display: grid; gap: 40px }
+.col { max-width: 780px }
+h1 { font-size: 1.9rem; line-height: 1.2; margin: 0; text-wrap: balance; font-weight: 700 }
+h2 { font-size: 1.35rem; margin: 0 0 12px; text-wrap: balance; display: flex; gap: 10px; align-items: baseline }
+h2 .n { font-family: var(--mono); font-size: .9rem; color: var(--accent); font-weight: 500 }
+h3 { font-size: 1.05rem; margin: 18px 0 6px }
+p { margin: 0 0 10px } ul { margin: 0 0 10px; padding-left: 20px } li { margin: 3px 0 }
+.lede { color: var(--muted); max-width: 780px; margin-top: 8px }
+.meta { font-family: var(--mono); font-size: .8rem; color: var(--muted); letter-spacing: .02em }
+nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  border-bottom: 1px solid var(--line); padding-block: 8px; overflow-x: auto; white-space: nowrap; font-size: .85rem }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg) }
+nav a { color: var(--muted); text-decoration: none; margin-right: 14px } nav a:hover, nav a:focus-visible { color: var(--accent) }
+a { color: var(--accent) }
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 18px }
+.key { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px }
+.key b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; line-height: 1.2 }
+.key span { color: var(--muted); font-size: .88rem }
+.verdict { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; margin: 12px 0 }
+.tw { overflow-x: auto; margin: 8px 0 14px }
+table { border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; min-width: 100% }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top }
+th { font-weight: 600; color: var(--muted); font-size: .8rem; letter-spacing: .02em }
+td.num, th.num { text-align: right; white-space: nowrap }
+tr.hl td { background: color-mix(in srgb, var(--accent) 9%, transparent) }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 18px; margin: 10px 0 }
+figure { margin: 0; background: #ffffff; border: 1px solid var(--line); border-radius: 6px; padding: 8px; min-width: 0 }
+figure.wide { grid-column: 1 / -1 }
+figure img { display: block; width: 100%; height: auto }
+figcaption { color: #3b444d; font-size: .85rem; padding: 6px 4px 0 }
+.tag { font-family: var(--mono); font-size: .75rem; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap }
+.tag.ok { color: var(--good); border-color: var(--good) } .tag.no { color: var(--warn); border-color: var(--warn) }
+.small { font-size: .85rem; color: var(--muted) }
+</style>
+
+<nav aria-label="Разделы">
+  <a href="#problem">Проблема</a><a href="#model">Модель и DCS</a><a href="#fouling">Загрязнение</a><a href="#temps">Температуры</a>
+  <a href="#dp">Сопротивление</a><a href="#bypass">Перегородки</a><a href="#clean">Карта чистоты</a><a href="#states">Срезы 3 состояний</a><a href="#regb">Режим B</a>
+  <a href="#theory">Теория (схемы)</a><a href="#open">Открытые вопросы</a>
+</nav>
+
+<main>
+<header>
+  <div class="meta">CFD-WHB · OpenFOAM-14 · Aspen EDR V14 · сводка на 02.12.2026</div>
+  <h1>Котёл-утилизатор за CFB-топкой: почему котёл недобирает тепло</h1>
+  <p class="lede">Модель газового тракта котла (OpenFOAM), откалиброванная по DCS; независимая проверка в Aspen EDR и 1-D расчётом;
+  2D CFD трубного пучка. Порядок по газу: испаритель → SH IIIb → SH IIIa → SH II → SH I → выход.</p>
+  <div class="keys">
+    <div class="key"><b>618 °C</b><span>газ на выходе (проект ~480 °C)</span></div>
+    <div class="key"><b>~16 МВт</b><span>снимает котёл (проект ~32 МВт)</span></div>
+    <div class="key"><b>R ≈ 0.05</b><span>м²К/Вт налёт на трубах; ψ ≈ 0.21 при договорных 0.4</span></div>
+    <div class="key"><b>+3 %</b><span>максимум тепла SH от перегородок; чистка даёт до ×2</span></div>
+  </div>
+</header>
+
+<section id="problem" class="col">
+  <h2><span class="n">1</span>Проблема и гипотеза</h2>
+  <ul>
+    <li><b>Пар недогрет:</b> 441 °C при 16.2 кг/с почти без впрысков, нужно 450 °C.</li>
+    <li><b>Трип по давлению газа:</b> газ после котла 618 °C вместо ~480 °C. Горячий газ поднимает перепады ниже по тракту:
+      циклон котла ~+18 %, в сушилке испаряется ~+22 т/ч воды, ВЭ-циклон ~+15 % (оценка).</li>
+  </ul>
+  <p class="verdict">Обе проблемы объясняются одним: котёл снимает ~16 МВт вместо ~32 МВт из-за <b>загрязнения стен и труб</b>.
+    Модель с почти чистым котлом даёт 486 °C и 31.5 МВт, то есть проектные цифры.</p>
+</section>
+
+<section id="model">
+  <div class="col">
+  <h2><span class="n">2</span>Модель и сверка с DCS</h2>
+  <p>Пористые пучки с теплоотдачей по корреляциям, мембранные стены, излучение газа, сетка 0.3 м (проверено 0.15 м: разница 1–2 K).
+    Налёт задан термическим сопротивлением R: газоходы 0.076, стены котла 0.096, трубы 0.049 м²К/Вт. Сопротивление пучков ×2 к чистому.</p>
+  <div class="tw"><table>
+    <tr><th></th><th class="num">Модель</th><th class="num">DCS</th></tr>
+    <tr><td>Газ перед SH IIIb / IIIa / II / I, °C (над низом пучков)</td><td class="num">705 / 681 / 646 / 611</td><td class="num">702 / 681 / 655 / 621</td></tr>
+    <tr class="hl"><td>Газ на выходе, °C</td><td class="num">618</td><td class="num">618</td></tr>
+    <tr class="hl"><td>Пар на выходе, °C</td><td class="num">440</td><td class="num">441</td></tr>
+    <tr><td>Пар после SH I / II / IIIa, °C</td><td class="num">297 / 344 / 395</td><td class="num">291 / 343 / 395</td></tr>
+    <tr><td>Тепло SH I / II / IIIa / IIIb, МВт</td><td class="num">2.39 / 2.07 / 2.10 / 2.07 = 8.6</td><td class="num">2.19 / 2.30 / 2.15 / 1.76 = 8.4</td></tr>
+    <tr><td>Δp по котлу, мбар</td><td class="num">1.9</td><td class="num">~2 (по двум датчикам давления)</td></tr>
+    <tr><td>Доля газа через EVAP / IIIb / IIIa / II / I, %</td><td class="num">93 / 79 / 48 / 37 / 55</td><td class="num">не меряется</td></tr>
+  </table></div>
+  <p class="small">Остальной газ идёт под пучками, над правым бункером. Газ всего отдаёт 16.2 МВт: SH 8.6, испаритель 1.2, стены 6.4.</p>
+  </div>
+  <div class="figs">
+    <figure class="wide"><img src="img/ref_views_long.png" alt="Продольный разрез модели: температура и скорость газа"><figcaption>Продольный разрез, опорный расчёт: газ идёт низом, часть уходит под пучки.</figcaption></figure>
+    <figure><img src="img/ref_views_hopper.png" alt="Бункеры и линии тока под пучками"><figcaption>Бункеры и линии тока: обход пучков по низу.</figcaption></figure>
+    <figure><img src="img/ref_views_scheme.png" alt="Схема пучков с долями газа"><figcaption>Схема пучков и долей газа.</figcaption></figure>
+  </div>
+</section>
+
+<section id="fouling">
+  <div class="col">
+  <h2><span class="n">3</span>Загрязнение: сколько и чем подтверждено</h2>
+  <p>ψ = k загрязнённого / k чистого. Пересчёт: R = (1/ψ − 1)/k<sub>чист</sub>, k<sub>чист</sub> ≈ 69 Вт/(м²К) (EDR, SH IIIb).</p>
+  <div class="tw"><table>
+    <tr><th></th><th class="num">ψ</th><th class="num">k, Вт/(м²К)</th><th class="num">R, м²К/Вт</th></tr>
+    <tr><td>Проект</td><td class="num">0.7</td><td class="num">48</td><td class="num">0.006</td></tr>
+    <tr><td>Норма для коридорных пучков (по литературе, не сверено с книгой)</td><td class="num">0.5–0.65</td><td class="num">35–45</td><td class="num">0.006–0.013</td></tr>
+    <tr><td>Договор (на всех пучках)</td><td class="num">0.4</td><td class="num">28</td><td class="num">0.022</td></tr>
+    <tr class="hl"><td>Факт по DCS</td><td class="num">≈ 0.21</td><td class="num">14.6</td><td class="num">≈ 0.05</td></tr>
+  </table></div>
+  <p>Факт по DCS примерно вдвое хуже договора. Что именно значит 0.4 в договоре (к k или к α газа, какой метод чистого k) — не выяснено.</p>
+  <h3>Три независимых подтверждения R ≈ 0.05</h3>
+  <ul>
+    <li><b>Модель OpenFOAM</b>, калибровка по DCS: R 0.049; устойчиво к налёту на стенах ±25 % и к сетке.</li>
+    <li><b>Aspen EDR</b> (только пучок, без OpenFOAM): SH IIIb R 0.050–0.055, SH IIIa 0.044–0.048. Почти не зависит от корреляции α:
+      нужное R задают площадь (442 м², 46 элементов), тепло по пару и температуры газа DCS.</li>
+    <li><b>1-D расчёт</b> по ступеням: U нужное 14–16 при чистом 75–95 → R 0.050–0.061.</li>
+  </ul>
+  <p>R 0.05 ниже, только если неверна площадь (16 элементов вместо 46), тепло по пару (нужно ×2.3) или газ идёт через пучок на 6–9 % (противоречит CFD).
+    «Котёл на осмотре чище»: рыхлый слой 5–15 мм (λ 0.1–0.3) может осыпаться при остывании.</p>
+  </div>
+  <div class="figs">
+    <figure><img src="img/fouling/f2_psi_R.png" alt="ψ от R"><figcaption>ψ против R: проект, договор, факт.</figcaption></figure>
+    <figure><img src="img/fouling/f3_thickness.png" alt="Толщина налёта от λ"><figcaption>Какая толщина налёта даёт такое R.</figcaption></figure>
+  </div>
+</section>
+
+<section id="temps">
+  <div class="col">
+  <h2><span class="n">4</span>Температуры по пучкам</h2>
+  <p>Налёт снимает 4–5× теплового потока против чистой трубы; уже договорное загрязнение (R 0.022) — 2.5×.
+    Поверхность налёта горячая: 520–640 °C на SH, 620 °C на испарителе (важно для спекания и сульфатации золы).</p>
+  <div class="tw"><table>
+    <tr><th>Пучок</th><th class="num">Газ вх → вых, °C</th><th class="num">q чист / договор / факт, кВт/м²</th><th class="num">Поверхность налёта (факт), °C</th><th class="num">Металл чист / факт, °C</th></tr>
+    <tr><td>EVAP</td><td class="num">711 → 701</td><td class="num">38.6 / 13.5 / 7.5</td><td class="num">621</td><td class="num">270 / 254</td></tr>
+    <tr><td>SH IIIb</td><td class="num">705 → 683</td><td class="num">19.8 / 7.8 / 4.4</td><td class="num">640</td><td class="num">453 / 422</td></tr>
+    <tr><td>SH IIIa</td><td class="num">681 → 645</td><td class="num">17.1 / 7.5 / 4.4</td><td class="num">595</td><td class="num">402 / 377</td></tr>
+    <tr><td>SH II</td><td class="num">646 → 600</td><td class="num">15.9 / 7.4 / 4.5</td><td class="num">547</td><td class="num">351 / 328</td></tr>
+    <tr><td>SH I</td><td class="num">611 → 576</td><td class="num">19.1 / 8.2 / 4.9</td><td class="num">521</td><td class="num">311 / 283</td></tr>
+  </table></div>
+  <p class="small">Оценка: T газа и пара из опорного расчёта (одинаковые для всех трёх случаев), α газа по EDR с поправкой на скорость.</p>
+  </div>
+  <div class="figs">
+    <figure class="wide"><img src="img/fouling/t1_gas_path.png" alt="Газ и пар по пучкам"><figcaption>Газ через пучки и под ними, пар по ступеням; точки — DCS.</figcaption></figure>
+    <figure class="wide"><img src="img/fouling/t2_through_wall.png" alt="Профиль через стенку"><figcaption>Профиль газ → налёт → металл → пар: чистый, договорный, фактический налёт.</figcaption></figure>
+  </div>
+</section>
+
+<section id="dp">
+  <div class="col">
+  <h2><span class="n">5</span>Сопротивление пучков</h2>
+  <p>Eu — безразмерное сопротивление одного ряда: Eu = Δp / (n·ρu<sub>max</sub>²/2). Чистый SH по справочникам 0.15–0.21.
+    Модели котла нужно <b>×2</b> к чистому (Eu ~0.32), чтобы сойтись с DCS по Δp котла (2 мбар), теплу ступеней и газу в промежутках.</p>
+  <div class="tw"><table>
+    <tr><th>Источник</th><th class="num">Eu SH, 5 м/с</th><th class="num">× Gaddis</th></tr>
+    <tr><td>Gaddis (VDI) / Жукаускас / Идельчик 12-29</td><td class="num">0.150 / 0.159 / 0.205</td><td class="num">1.0 / 1.06 / 1.37</td></tr>
+    <tr><td>Идельчик ×1.3 «загрязнённый пучок»</td><td class="num">0.267</td><td class="num">1.78</td></tr>
+    <tr><td>2D CFD, чистый (SST / SSTLM / без модели турб.)</td><td class="num">0.188 / 0.181 / 0.179</td><td class="num">1.22–1.28</td></tr>
+    <tr><td>2D CFD, налёт клином 8 мм</td><td class="num">0.083</td><td class="num">0.56</td></tr>
+    <tr class="hl"><td>Модель котла, калибровка ×2</td><td class="num">~0.32</td><td class="num">~2.1</td></tr>
+    <tr><td>Aspen EDR (метод не документирован)</td><td class="num">~1.2</td><td class="num">~8</td></tr>
+  </table></div>
+  <ul>
+    <li>Проверка CFD на опыте (Jin/Shim, геометрия как у испарителя): 2D завышает в 1.6 раза. С поправкой чистый пучок ≈ Gaddis.</li>
+    <li>Налёт гребнем на лобовой стороне сопротивление <b>снижает</b> (тройка труб становится одним обтекаемым телом).</li>
+    <li>×2 сам пучок не объясняет. Возможные причины: налёт на боках / мостики между колоннами (сужает проход: 8 мм → ×1.8),
+      или ×2 компенсирует недоучтённые потери в другом месте (газоходы, поворот, опоры и гибы труб).</li>
+    <li>EDR-уровень (×7.5) проверен в модели: Δp котла 4.6 мбар вместо 2 и ломает раскладку тепла по ступеням → отвергнут.</li>
+  </ul>
+  </div>
+  <div class="figs">
+    <figure><img src="img/bank/bank_eu.png" alt="Eu по кейсам"><figcaption>Eu по кейсам CFD против справочников.</figcaption></figure>
+    <figure><img src="img/bank/deposit_shape.png" alt="Форма налёта"><figcaption>Форма налёта в расчёте: гребень 8 мм спереди, 2.4 мм сзади.</figcaption></figure>
+    <figure class="wide"><img src="img/bank/bank_clean_vs_wedge.png" alt="Чистый пучок против налёта клином"><figcaption>Скорость в пучке SH: чистый (струи раскачиваются, Δp 29.4 Па) и с налётом клином (струи прямые, Δp 12.9 Па).</figcaption></figure>
+    <figure><img src="img/bank/fields/sh_u5_tr.png" alt="Поля чистого пучка"><figcaption>Чистый пучок: скорость, давление, p(x).</figcaption></figure>
+    <figure><img src="img/bank/fields/sh_u5_dep8w_tr.png" alt="Поля пучка с налётом"><figcaption>С налётом клином: давление падает плавно.</figcaption></figure>
+    <figure class="wide"><img src="img/dp_bundles.png" alt="Δp по пучкам"><figcaption>Δp по пучкам: опорный расчёт (×2) против уровня EDR.</figcaption></figure>
+  </div>
+</section>
+
+<section id="bypass">
+  <div class="col">
+  <h2><span class="n">6</span>Перегородки и юбки (закрыть обход под пучками)</h2>
+  <div class="tw"><table>
+    <tr><th>Вариант (сетка 0.15 м)</th><th class="num">Газ вых, °C</th><th class="num">Пар, °C</th><th class="num">SH, МВт</th><th class="num">Δp, Па</th></tr>
+    <tr><td>База</td><td class="num">616.9</td><td class="num">441.1</td><td class="num">8.66</td><td class="num">126</td></tr>
+    <tr><td>Лист за SH I до стенки бункера</td><td class="num">616.1</td><td class="num">443.8</td><td class="num">8.76</td><td class="num">148</td></tr>
+    <tr><td>Юбки 3 м во всех промежутках</td><td class="num">615.7</td><td class="num">444.1</td><td class="num">8.77</td><td class="num">151</td></tr>
+    <tr><td>Юбки 6 м</td><td class="num">615.1</td><td class="num">446.2</td><td class="num">8.85</td><td class="num">166</td></tr>
+    <tr><td>Перегородки до дна, глухие</td><td class="num">614.9</td><td class="num">447.9</td><td class="num">8.92</td><td class="num">180</td></tr>
+    <tr><td>Ложное дно в правом бункере 95 %</td><td class="num">619.7</td><td class="num">450.3</td><td class="num">9.00</td><td class="num">191</td></tr>
+  </table></div>
+  <p class="verdict">Даже глухие перегородки: +3 % тепла SH, газ на выходе −2 K, Δp +55 Па. Для трипа по давлению вредны.
+    Причина — малое NTU грязных пучков: газ, прошедший через пучок, почти не остывает (20–45 K).</p>
+  <p class="small">Серия считана при чистом сопротивлении пучков. С учётом ×2 обход больше, выигрыш, вероятно, тоже немного больше — не считалось.</p>
+  </div>
+</section>
+
+<section id="clean" class="col">
+  <h2><span class="n">7</span>Карта чистоты: что даёт очистка</h2>
+  <div class="tw"><table>
+    <tr><th>Вариант</th><th class="num">R газоходы / стены / трубы</th><th class="num">Газ вых, °C</th><th class="num">Пар*, °C</th><th class="num">Всего, МВт</th></tr>
+    <tr class="hl"><td>Сейчас</td><td class="num">0.08 / 0.10 / 0.05</td><td class="num">618</td><td class="num">441</td><td class="num">15.8</td></tr>
+    <tr><td>Чистка труб</td><td class="num">0.08 / 0.10 / 0.02</td><td class="num">578</td><td class="num">540</td><td class="num">20.4</td></tr>
+    <tr><td>Чистка стен</td><td class="num">0.04 / 0.05 / 0.05</td><td class="num">586</td><td class="num">425</td><td class="num">19.6</td></tr>
+    <tr><td>Стены + трубы</td><td class="num">0.04 / 0.05 / 0.02</td><td class="num">550</td><td class="num">526</td><td class="num">23.9</td></tr>
+    <tr><td>Почти чистый котёл</td><td class="num">0.02 / 0.02 / 0.01</td><td class="num">486</td><td class="num">536</td><td class="num">31.5</td></tr>
+  </table></div>
+  <p class="small">* Без регулирования впрысками: выше 450 °C — это запас, который снимут впрыски. Сетка 0.3 м.</p>
+  <p class="verdict">Для газа на выходе нужны и стены, и трубы. Одни трубы: −40 K и запас по пару. Одни стены: −32 K, но пар падает.</p>
+</section>
+
+<section id="states">
+  <div class="col">
+  <h2><span class="n">7a</span>Срезы котла: чистый, промежуточный, грязный</h2>
+  <p>Тот же режим DCS (газ, пар 15.9 кг/с), меняется только налёт. Сетка 0.3 м, 3 захода с увязкой пара; впрыски не регулируются,
+    поэтому пар выше 450 °C — это запас. Промежуточный: трубы по договору (ψ 0.4, R 0.022), стены и газоходы вдвое чище нынешних.</p>
+  <div class="tw"><table>
+    <tr><th>Состояние</th><th class="num">R газоходы / стены / трубы</th><th class="num">Газ вых, °C</th><th class="num">Пар, °C</th><th class="num">Газ отдаёт, МВт</th><th class="num">SH, МВт</th><th class="num">EVAP, МВт</th><th class="num">Стены, МВт</th><th class="num">Δp, Па</th></tr>
+    <tr><td>Чистый</td><td class="num">0.02 / 0.02 / 0.01</td><td class="num">489</td><td class="num">529</td><td class="num">32.0</td><td class="num">11.9</td><td class="num">3.1</td><td class="num">17.0</td><td class="num">156</td></tr>
+    <tr><td>Промежуточный</td><td class="num">0.038 / 0.048 / 0.022</td><td class="num">554</td><td class="num">509</td><td class="num">23.9</td><td class="num">11.2</td><td class="num">2.1</td><td class="num">10.7</td><td class="num">176</td></tr>
+    <tr class="hl"><td>Грязный (сейчас, = DCS)</td><td class="num">0.076 / 0.096 / 0.049</td><td class="num">618</td><td class="num">440</td><td class="num">16.2</td><td class="num">8.6</td><td class="num">1.2</td><td class="num">6.4</td><td class="num">186</td></tr>
+  </table></div>
+  <ul>
+    <li>Картина течения от налёта не зависит: доли газа через пучки 92–93 / 79–81 / 48–49 / 37–38 / 55 % во всех трёх.</li>
+    <li>Δp котла в чистом на 30 Па меньше: газ холоднее, плотнее, медленнее.</li>
+    <li>Больше всего прибавляют стены (6.4 → 17 МВт): их площадь велика, а газ к пучкам приходит холоднее.</li>
+  </ul>
+  </div>
+  <div class="figs">
+    <figure class="wide"><img src="img/cmp_long.png" alt="Продольные срезы трёх состояний"><figcaption>Продольный срез по середине ширины: температура, скорость, давление относительно выхода. Шкалы общие.</figcaption></figure>
+    <figure><img src="img/cmp_cross_T.png" alt="Поперечные срезы, температура"><figcaption>Поперечные срезы в промежутках: температура газа. Пунктир — низ пучков.</figcaption></figure>
+    <figure><img src="img/cmp_cross_Ux.png" alt="Поперечные срезы, скорость"><figcaption>Поперечные срезы: скорость вдоль котла; синее — обратный ток.</figcaption></figure>
+  </div>
+</section>
+
+<section id="regb">
+  <div class="col">
+  <h2><span class="n">8</span>Второй режим DCS (B)</h2>
+  <ul>
+    <li>Модель без перекалибровки попадает в термопары в промежутках в 1–11 K и в тепло SH.</li>
+    <li>R пучков 0.049 ± 0.002 при налёте на стенах ±25 % — определён надёжно. Стены: база ×1.0–1.05.</li>
+    <li>Газ на выходе в B модель завышает на 11 K при любых стенах. По DCS в B газ за SH I падает на 15 K против 3 K в A — подозрение на термопару на выходе.</li>
+  </ul>
+  </div>
+  <div class="figs"><figure class="wide"><img src="img/walls_AB.png" alt="Влияние налёта на стенах в режимах A и B"><figcaption>Налёт на стенах ×0.8 / 1 / 1.25: газ на выходе и термопары в промежутках, режимы A и B.</figcaption></figure></div>
+</section>
+
+<section id="theory">
+  <div class="col"><h2><span class="n">9</span>Теория загрязнения (схемы)</h2></div>
+  <div class="figs">
+    <figure class="wide"><img src="img/fouling/f1_layers.png" alt="Сопротивления последовательно"><figcaption>Сопротивления последовательно: налёт — главное.</figcaption></figure>
+    <figure><img src="img/fouling/f4_growth.png" alt="Рост налёта"><figcaption>Законы роста R(t) и пила от обдувок (качественно).</figcaption></figure>
+    <figure><img src="img/fouling/f5_shapes.png" alt="Формы налёта"><figcaption>Форма налёта: что меняется в тепле и Δp.</figcaption></figure>
+  </div>
+</section>
+
+<section id="open" class="col">
+  <h2><span class="n">10</span>Открытые вопросы и что нужно от станции</h2>
+  <ul>
+    <li><b>Толщина и вид налёта до обдувки</b> при следующем останове: на лбу, на боках, мостики между колоннами, заросли ли зазоры 22 мм в тройках.</li>
+    <li><b>Спецификация пучка:</b> 46 или 16 элементов (по массе и ширине — 46; для вывода о загрязнении это главное).</li>
+    <li><b>Договор 0.4:</b> к чему относится (k или α газа) и по какой методике чистый k.</li>
+    <li><b>Высоты термопар</b> в промежутках и отборов давления; проверить термопару на выходе в режиме B.</li>
+    <li><b>Профиль газа по высоте</b> в промежутке между пучками (один переносной замер различает гипотезы «много грязи» и «большой обход»).</li>
+    <li><b>Давления по тракту</b> (котёл, циклон котла, сушилка, ВЭ-циклон) и уставка трипа — для 1-D модели давления.</li>
+    <li><b>Тренд</b> газа на выходе и пара с последней чистки/пуска — скорость загрязнения.</li>
+  </ul>
+  <h3>Что не сделано в расчётах</h3>
+  <ul>
+    <li>2D CFD с налётом на боках / мостиками; источник ×2 в сопротивлении не найден.</li>
+    <li>Серия перегородок с сопротивлением ×2; уголок на стыке газохода с потолком (−5 K на выходе) не перекалиброван.</li>
+  </ul>
+</section>
+</main>
