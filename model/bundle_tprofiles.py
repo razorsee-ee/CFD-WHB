@@ -99,27 +99,44 @@ fig.tight_layout()
 fig.savefig(out / "t1_gas_path.png", dpi=150)
 plt.close(fig)
 
-# ---- t2: through-wall ----------------------------------------------------------------------------
-fig, axs = plt.subplots(1, len(rows), figsize=(14, 4.8), sharey=True)
-xs = [0, 1, 2, 3]
+# ---- t2: through-wall, clean / intermediate (contract psi 0.4) / actual ------------------------------
+CASES = [(0.0, "clean, R 0", "#2a7f3e"), (0.022, "contract ψ 0.4, R 0.022", "#c98a00"),
+         (R_TUBE, f"actual (model), R {R_TUBE}", RED)]
+
+
+def wall_profile(r, R):
+    rsw = R_EVAP_WALL if r["key"] == "EVAP" else R_STEAM_WALL
+    q = (r["tg"] - r["ts"]) / (1 / r["ag"] + R + rsw)
+    return q, r["tg"] - q / r["ag"], r["ts"] + q * rsw
+
+
+fig, axs = plt.subplots(1, len(rows), figsize=(15, 5.2), sharey=True)
 for a, r in zip(axs, rows):
-    a.axvspan(1, 2, color="#c8b38a", alpha=0.6, lw=0)
+    x_dep = 2 - R_TUBE / R_TUBE          # deposit thickness drawn proportional to R
+    a.axvspan(x_dep, 2, color="#c8b38a", alpha=0.45, lw=0)
     a.axvspan(2, 2.3, color="#9aa3ad", lw=0)
-    a.plot([0, 1, 2, 3], [r["tg"], r["t_dep"], r["t_met"], r["ts"]], color=INK, lw=2, marker="o", ms=4)
-    a.plot([0, 2, 3], [r["tg"], r["t_met_c"], r["ts"]], color=MUTED, lw=1.4, ls="--")
-    a.text(1.02, r["t_dep"] + 8, f"{r['t_dep']:.0f}", fontsize=9, color=INK)
-    a.text(2.35, r["t_met"] - 28, f"{r['t_met']:.0f}", fontsize=9, color=INK)
-    a.text(2.35, r["t_met_c"] + 10, f"{r['t_met_c']:.0f}", fontsize=9, color=MUTED)
+    qs = []
+    for i, (R, lab, col) in enumerate(CASES):
+        q, t_dep, t_met = wall_profile(r, R)
+        xd = 2 - R / R_TUBE
+        a.plot([0, xd, 2, 3], [r["tg"], t_dep, t_met, r["ts"]], color=col, lw=2, marker="o", ms=3.5)
+        if R > 0:
+            a.text(xd - 0.05, t_dep + 10, f"{t_dep:.0f}", fontsize=9, color=col, ha="right")
+        a.text(2.35, r["ts"] + 95 - 28 * i, f"{t_met:.0f}", fontsize=9, color=col, va="center")
+        qs.append(q / 1e3)
     a.set_xticks([0, 1.5, 2.15, 3])
     a.set_xticklabels(["gas", "deposit", "metal", "steam" if r["key"] != "EVAP" else "water"], fontsize=9)
-    a.set_title(f"{r['lab']}\nq {r['q']/1e3:.1f} kW/m² (clean {r['qc']/1e3:.1f})", fontsize=10)
-    a.set_xlim(-0.2, 3.2)
+    a.set_title(f"{r['lab']}\nq {qs[0]:.1f} / {qs[1]:.1f} / {qs[2]:.1f} kW/m²", fontsize=10)
+    a.set_xlim(-0.2, 3.3)
+    for R, lab, col in CASES:
+        a.plot([], [], color=col, lw=2, label=lab)
 axs[0].set_ylabel("T, °C")
-axs[0].plot([], [], color=INK, lw=2, label=f"fouled, R {R_TUBE}")
-axs[0].plot([], [], color=MUTED, ls="--", label="clean tube, same gas/steam T (metal T in grey)")
-fig.legend(frameon=False, fontsize=10, loc="upper right", ncol=2)
-fig.suptitle("Through-wall temperature profile, bundle mean (estimate: EDR α, model gas/steam T)", x=0.01, ha="left")
-fig.tight_layout()
+h, l = axs[0].get_legend_handles_labels()
+fig.legend(h, l, frameon=False, fontsize=10, loc="upper right", ncol=3)
+fig.suptitle("Through-wall temperature profile, bundle mean: clean / intermediate / actual fouling", x=0.01, ha="left")
+fig.text(0.01, 0.01, "Estimate: gas and steam T from the model run (held fixed), gas α from EDR scaled with bundle velocity; "
+         "deposit layer drawn proportional to R. q in titles: clean / contract / actual.", fontsize=9, color=MUTED)
+fig.tight_layout(rect=(0, 0.04, 1, 1))
 fig.savefig(out / "t2_through_wall.png", dpi=150)
 plt.close(fig)
 
