@@ -13,8 +13,8 @@ OUT = Path(__file__).resolve().parents[1] / "docs" / "img" / "fouling"
 OUT.mkdir(parents=True, exist_ok=True)
 
 K_CLEAN = 69.0
-POINTS = [("проект ψ 0.7", 0.7, "#2a7f3e"), ("договор ψ 0.4", 0.4, "#c98a00"),
-          ("факт ψ ≈ 0.21", 14.6 / K_CLEAN, "#b3261e")]
+POINTS = [("design ψ 0.7", 0.7, "#2a7f3e"), ("contract ψ 0.4", 0.4, "#c98a00"),
+          ("actual ψ ≈ 0.21", 14.6 / K_CLEAN, "#b3261e")]
 INK, MUTED = "#222222", "#777777"
 plt.rcParams.update({"font.size": 11, "axes.spines.top": False, "axes.spines.right": False})
 
@@ -32,8 +32,8 @@ def fig_layers():
     ax.axvspan(x["dep"], x["wall"], color="#c8b38a")
     ax.axvspan(x["wall"], x["steam_film"], color="#9aa3ad")
     ax.axvspan(x["steam_film"], x["end"], color="#dbe8f5")
-    for name, xc, y in [("газ\n~650 °C", 0.7, 0.93), ("налёт\n(зола, CaSO₄)", 3.4, 0.93),
-                        ("стенка\nсталь", 4.8, 0.93), ("пар\n~400 °C", 6.5, 0.93)]:
+    for name, xc, y in [("gas\n~650 °C", 0.7, 0.93), ("deposit\n(ash, CaSO₄)", 3.4, 0.93),
+                        ("wall\nsteel", 4.8, 0.93), ("steam\n~400 °C", 6.5, 0.93)]:
         ax.text(xc, y, name, ha="center", va="top", transform=ax.get_xaxis_transform(), color=INK)
     # temperature profile (relative): gas film drop, big drop in deposit, small in wall/steam film
     xs = [0, x["film"], x["dep"], x["wall"], x["steam_film"], x["steam"], x["end"]]
@@ -43,12 +43,12 @@ def fig_layers():
     ax.set_ylim(370, 700)
     ax.set_xticks([])
     ax.set_xlim(0, x["end"])
-    ax.text(1.9, 560, "1/α_г\nпогр. слой\nгаза", ha="center", color=MUTED, fontsize=10)
-    ax.text(3.0, 470, "R = δ/λ\nглавный\nперепад", ha="center", color=INK, fontsize=10)
-    ax.text(5.5, 470, "1/α_п", ha="center", color=MUTED, fontsize=10)
-    ax.text(0.15, 385, "1/k = 1/α_г + R + δ_ст/λ_ст + 1/α_п",
+    ax.text(1.9, 560, "1/α_g\ngas\nboundary layer", ha="center", color=MUTED, fontsize=10)
+    ax.text(3.0, 470, "R = δ/λ\nlargest\ndrop", ha="center", color=INK, fontsize=10)
+    ax.text(5.5, 470, "1/α_s", ha="center", color=MUTED, fontsize=10)
+    ax.text(0.15, 385, "1/k = 1/α_g + R + δ_w/λ_w + 1/α_s",
             fontsize=12, color=INK, family="DejaVu Sans")
-    ax.set_title("Тепловые сопротивления последовательно: налёт — самое большое", loc="left")
+    ax.set_title("Thermal resistances in series: the deposit is the largest", loc="left")
     fig.tight_layout()
     fig.savefig(OUT / "f1_layers.png", dpi=150)
     plt.close(fig)
@@ -58,21 +58,21 @@ def fig_psi():
     """psi = k_dirty/k_clean versus R for several clean k."""
     R = np.linspace(0, 0.07, 300)
     fig, ax = plt.subplots(figsize=(8, 4.8))
-    for k, ls, lab in [(40, "--", "k_чист 40"), (K_CLEAN, "-", "k_чист 69 (SH IIIb, EDR)"),
-                       (100, ":", "k_чист 100")]:
+    for k, ls, lab in [(40, "--", "k_clean 40"), (K_CLEAN, "-", "k_clean 69 (SH IIIb, EDR)"),
+                       (100, ":", "k_clean 100")]:
         ax.plot(R, 1 / (1 + R * k), ls=ls, color=INK if k == K_CLEAN else MUTED, lw=2 if k == K_CLEAN else 1.4,
                 label=lab)
     for lab, psi, col in POINTS:
         r = r_of_psi(psi)
         ax.plot([r], [psi], "o", ms=9, color=col, mec="white", mew=2, zorder=5)
         ax.annotate(f"{lab}\nR ≈ {r:.3f}", (r, psi), xytext=(10, 8), textcoords="offset points", color=INK)
-    ax.set_xlabel("R, м²·К/Вт")
-    ax.set_ylabel("ψ = k_загр / k_чист")
+    ax.set_xlabel("R, m²·K/W")
+    ax.set_ylabel("ψ = k_fouled / k_clean")
     ax.set_ylim(0, 1.05)
     ax.set_xlim(0, 0.07)
     ax.grid(alpha=0.25)
     ax.legend(frameon=False, loc="upper right")
-    ax.set_title("ψ = k_загр/k_чист против R налёта", loc="left")
+    ax.set_title("ψ = k_fouled/k_clean versus deposit R", loc="left")
     fig.tight_layout()
     fig.savefig(OUT / "f2_psi_R.png", dpi=150)
     plt.close(fig)
@@ -87,15 +87,15 @@ def fig_thickness():
         ax.plot(lam, r * lam * 1000, color=col, lw=2)
         ax.text(1.0, r * 1.0 * 1000, f"  {lab} (R {r:.3f})", va="center", color=INK, fontsize=10)
     ax.axvspan(0.1, 0.3, color="#eeeeee", zorder=0)
-    ax.text(0.2, 52, "рыхлая\nзола", ha="center", color=MUTED, fontsize=10)
+    ax.text(0.2, 52, "loose\nash", ha="center", color=MUTED, fontsize=10)
     ax.axvspan(0.5, 1.0, color="#f6f6f6", zorder=0)
-    ax.text(0.75, 52, "спечённый /\nсульфатированный", ha="center", color=MUTED, fontsize=10)
-    ax.set_xlabel("λ налёта, Вт/(м·К)")
-    ax.set_ylabel("толщина δ = R·λ, мм")
+    ax.text(0.75, 52, "sintered /\nsulphated", ha="center", color=MUTED, fontsize=10)
+    ax.set_xlabel("deposit λ, W/(m·K)")
+    ax.set_ylabel("thickness δ = R·λ, mm")
     ax.set_xlim(0.05, 1.0)
     ax.set_ylim(0, 60)
     ax.grid(alpha=0.25)
-    ax.set_title("Какая толщина налёта даёт данное R (λ — ориентировочно)", loc="left")
+    ax.set_title("Deposit thickness giving a given R (λ approximate)", loc="left")
     fig.subplots_adjust(right=0.72)
     fig.savefig(OUT / "f3_thickness.png", dpi=150)
     plt.close(fig)
@@ -106,16 +106,16 @@ def fig_growth():
     t = np.linspace(0, 10, 1000)
     fig, ax = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
     Rinf, tau = 0.05, 2.0
-    ax[0].plot(t, 0.008 * t, color=MUTED, ls="--", label="линейный (налипает, не срывается)")
-    ax[0].plot(t, Rinf * np.sqrt(t / 10), color=MUTED, ls=":", label="затухающий")
-    ax[0].plot(t, Rinf * (1 - np.exp(-t / tau)), color=INK, lw=2, label="асимптотический (Kern–Seaton)")
+    ax[0].plot(t, 0.008 * t, color=MUTED, ls="--", label="linear (sticks, no removal)")
+    ax[0].plot(t, Rinf * np.sqrt(t / 10), color=MUTED, ls=":", label="falling rate")
+    ax[0].plot(t, Rinf * (1 - np.exp(-t / tau)), color=INK, lw=2, label="asymptotic (Kern–Seaton)")
     ax[0].axhline(Rinf, color=MUTED, lw=0.8)
-    ax[0].text(0.1, Rinf + 0.002, "R∞: налипание = срыв потоком", color=MUTED, fontsize=10)
-    ax[0].set_xlabel("время, отн.")
-    ax[0].set_ylabel("R, м²·К/Вт")
+    ax[0].text(0.1, Rinf + 0.002, "R∞: deposition = removal by flow", color=MUTED, fontsize=10)
+    ax[0].set_xlabel("time, relative")
+    ax[0].set_ylabel("R, m²·K/W")
     ax[0].set_ylim(0, 0.075)
     ax[0].legend(frameon=False, fontsize=9, loc="lower right")
-    ax[0].set_title("Законы роста R(t)", loc="left")
+    ax[0].set_title("Growth laws R(t)", loc="left")
     # saw-tooth: soot blowing removes part of the deposit, a hard base layer remains
     period, base = 2.5, 0.025
     r = np.empty_like(t)
@@ -127,11 +127,11 @@ def fig_growth():
         r[i] = start + (Rinf - start) * (1 - np.exp(-tl / 1.2))
     ax[1].plot(t, r, color=INK, lw=2)
     ax[1].axhline(base, color="#b3261e", ls="--", lw=1)
-    ax[1].text(0.1, base - 0.006, "прочный слой: обдувка не снимает", color="#b3261e", fontsize=10)
-    ax[1].text(8.0, 0.051, "до обдувки", color=MUTED, fontsize=9)
-    ax[1].text(7.6, 0.03, "после", color=MUTED, fontsize=9)
-    ax[1].set_xlabel("время, отн. (обдувки каждые 2.5)")
-    ax[1].set_title("С обдувкой: пила над прочным слоем", loc="left")
+    ax[1].text(0.1, base - 0.006, "hard layer: not removed by soot blowing", color="#b3261e", fontsize=10)
+    ax[1].text(8.0, 0.051, "before blowing", color=MUTED, fontsize=9)
+    ax[1].text(7.6, 0.03, "after", color=MUTED, fontsize=9)
+    ax[1].set_xlabel("time, relative (soot blowing every 2.5)")
+    ax[1].set_title("With soot blowing: saw-tooth above a hard layer", loc="left")
     fig.tight_layout()
     fig.savefig(OUT / "f4_growth.png", dpi=150)
     plt.close(fig)
@@ -141,8 +141,8 @@ def fig_shapes():
     """Deposit shapes on an in-line tube and their effect on heat transfer and dp."""
     fig, axs = plt.subplots(1, 4, figsize=(12, 3.8))
     d, S1 = 38.0, 100.0
-    titles = ["чистая", "гребень на лбу\n(типично)", "по всей окружности", "на боках / мостики"]
-    notes = ["", "k ↓, Δp ↓ или =\n(CFD: ×0.44)", "k ↓↓, дорожка уже →\nΔp ↑", "дорожка уже →\nΔp ↑↑ (×1.8 при 8 мм)"]
+    titles = ["clean", "windward ridge\n(typical)", "all around", "on sides / bridging"]
+    notes = ["", "k ↓, Δp ↓ or =\n(CFD: ×0.44)", "k ↓↓, narrower lane →\nΔp ↑", "narrower lane →\nΔp ↑↑ (×1.8 at 8 mm)"]
     for a, title, note, kind in zip(axs, titles, notes, range(4)):
         a.set_aspect("equal")
         a.axis("off")
@@ -162,10 +162,10 @@ def fig_shapes():
                 a.add_patch(Wedge((0, yc), d / 2 + 8, 230, 310, width=8, color="#c8b38a"))
             a.add_patch(Circle((0, yc), d / 2, color="#9aa3ad"))
         a.add_patch(FancyArrowPatch((-58, S1 / 2), (-30, S1 / 2), arrowstyle="-|>", mutation_scale=14, color=MUTED))
-        a.text(-58, S1 / 2 + 6, "газ", color=MUTED, fontsize=9)
+        a.text(-58, S1 / 2 + 6, "gas", color=MUTED, fontsize=9)
         a.set_title(title, fontsize=11)
         a.text(0, -S1 / 2 + 2, note, ha="center", va="bottom", fontsize=10, color=INK)
-    fig.suptitle("Форма налёта на коридорном пучке: тепло и сопротивление", x=0.01, ha="left")
+    fig.suptitle("Deposit shape on an in-line bank: heat transfer and pressure drop", x=0.01, ha="left")
     fig.tight_layout()
     fig.savefig(OUT / "f5_shapes.png", dpi=150)
     plt.close(fig)
