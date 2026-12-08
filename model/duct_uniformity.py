@@ -61,16 +61,30 @@ def metrics(prof):
 def analyse(case):
     t = latest_time(case)
     C, U, V = (read_internal(t / f) for f in ("C", "U", "Vc"))
+    # cells of blockage zones (porous vanes / skirts) are not gas: drop them from the sections
+    blocked = set()
+    zf = case / "constant/polyMesh/cellZones"
+    if zf.exists():
+        for m in re.finditer(r"(VANES|SKIRTS)\s*\{[^{}]*?cellLabels\s+List<label>\s+(\d+)\s*\(([^)]*)\)",
+                             zf.read_text(encoding="utf-8"), re.S):
+            blocked.update(int(x) for x in m.group(3).split())
+    keep = [i not in blocked for i in range(len(C))]
     res = {"shaft": {}, "entry": {}}
     for zl in Z_SHAFT:
         cells = [(C[i][0], -U[i][2], V[i]) for i in range(len(C))
-                 if abs(C[i][2] - zl) <= 0.3 and 0 < C[i][0] < g.SHAFT]
+                 if keep[i] and abs(C[i][2] - zl) <= 0.3 and 0 < C[i][0] < g.SHAFT]
         pr = profile(cells, 0, 0.0, g.SHAFT)
         res["shaft"][str(zl)] = dict(profile=pr, **metrics(pr))
     cells = [(C[i][2], U[i][0], V[i]) for i in range(len(C))
-             if abs(C[i][0] - X_ENTRY) <= 0.3 and g.Z_HOP < C[i][2] < g.Z_CEIL]
+             if keep[i] and abs(C[i][0] - X_ENTRY) <= 0.3 and g.Z_HOP < C[i][2] < g.Z_CEIL]
     pr = profile(cells, 0, g.Z_HOP, g.Z_CEIL)
     res["entry"] = dict(profile=pr, **metrics(pr))
+    # a vane crossing the section splits it: the index then describes the split flow, not uniformity
+    res["entry"]["crossed"] = any(not keep[i] and abs(C[i][0] - X_ENTRY) <= 0.3 and g.Z_HOP < C[i][2] < g.Z_CEIL
+                                  for i in range(len(C)))
+    for zl in Z_SHAFT:
+        res["shaft"][str(zl)]["crossed"] = any(not keep[i] and abs(C[i][2] - zl) <= 0.3 and 0 < C[i][0] < g.SHAFT
+                                               for i in range(len(C)))
     (case / "duct_uniformity.json").write_text(json.dumps(res, indent=1))
     return res
 

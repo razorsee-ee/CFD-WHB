@@ -5,7 +5,7 @@ python model/ash_risk.py <case_dir> [...]   -> table; writes <case>/ash_risk.jso
 - For each blockage zone (VANES, SKIRTS): cells outside the zone whose centre is within 0.4 m (x-z, same y layer) of a
   zone cell. Reported: mean |U| and the volume share with |U| < 3 and < 6 m/s, for all neighbours and for those on
   the upper side (above the zone cell: where falling ash lands on a sloping plate).
-- Stagnant volume: cells with |U| < 2 m/s in the gas path above the hoppers (z > Z_HOP) and in the ducts (m3), and
+- Stagnant volume (blockage cells excluded): cells with |U| < 2 m/s in the gas path above the hoppers (z > Z_HOP) and in the ducts (m3), and
   the same in the hoppers for reference (hoppers are dead by design; ash there goes to the discharge).
 """
 import json
@@ -81,6 +81,9 @@ def analyse(case):
         res[zn] = dict(all=stats(np.array(nb, int), Um, V), upper=stats(np.array(up, int), Um, V))
     gas = (C[:, 2] > g.Z_HOP)
     slow = Um < 2.0
+    for zn in ("VANES", "SKIRTS"):      # blockage cells themselves are not gas volume
+        if zn in Z:
+            slow[Z[zn]] = False
     res["stagnant_gas_path_m3"] = float(V[gas & slow].sum())
     res["stagnant_hoppers_m3"] = float(V[~gas & slow].sum())
     (case / "ash_risk.json").write_text(json.dumps(res, indent=1))
