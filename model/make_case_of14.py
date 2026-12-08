@@ -50,6 +50,10 @@ ap.add_argument("--vane_low", default="",
                 help="turning vanes in the lower bend (vertical duct -> boiler under the ceiling), 'radius[:tail[:turn_deg]],...' (m): "
                      "arc (quarter circle for turn 90) around the inner corner (SHAFT, Z_CEIL) from vertical to horizontal, plus a horizontal "
                      "tail to the right")
+ap.add_argument("--floor", default="",
+                help="horizontal plates right under the bundles (top at the bundle bottoms), 'x0:x1,...' (m); "
+                     "needs --cut_inserts")
+ap.add_argument("--floor_thick", type=float, default=0.15, help="thickness of the --floor plates, m")
 ap.add_argument("--cut_inserts", action="store_true",
                 help="vanes and skirts are cut out of the mesh (subsetMesh) and become an adiabatic wall patch 'inserts' "
                      "(noSlip, wall functions) instead of blockage cell layers")
@@ -354,7 +358,7 @@ for name, quad, (n1, g1), (n2, g2) in blocks:
 
 # empty wall patch for the cut-out inserts (filled by subsetMesh)
 INS_PATCH = "    inserts\n    {\n        type wall;\n        faces ();\n    }\n" \
-    if a.cut_inserts and (a.vane or a.vane_low or a.skirts) else ""
+    if a.cut_inserts and (a.vane or a.vane_low or a.skirts or a.floor) else ""
 vtxt = "\n".join(f"    ({x:.15g} {y:.15g} {z:.15g})" for x, y, z in verts)
 ftxt = lambda fl: "\n".join(f"            ({' '.join(map(str, f))})" for f in fl)
 write("system/blockMeshDict", f"""convertToMeters 1;
@@ -513,6 +517,10 @@ if VANES or VANES_LOW:
     for _l in VANE_INFO:
         print("vane:", _l)
 write("system/createZonesDict", "\n".join(zones))
+if a.floor:
+    assert a.cut_inserts, "--floor needs --cut_inserts"
+    CUT_BOXES.append(" ".join(f"({float(x0):.4f} -100 {Zh - a.floor_thick:.4f}) ({float(x1):.4f} 100 {Zh:.4f})"
+                              for x0, x1 in (it.split(":") for it in a.floor.split(","))))
 CUT = a.cut_inserts and bool(CUT_BOXES)
 if CUT:
     write("system/subsetMeshDict", f"""zone
@@ -1213,7 +1221,7 @@ runApplication reconstructPar -latestTime
     f"steam_kg_s {a.steam_kg_s}\nspray_kg_s {a.spray_kg_s}\nspray_h {a.spray_h}\nspray_ctrl {a.spray_ctrl or '-'}\n"
     f"spray_split {'0,0,1' if a.legacy_props else a.spray_split}\nlegacy_props {int(a.legacy_props)}\n"
     f"bundle_dp_fac {a.bundle_dp_fac}\n"
-    f"skirts {a.skirts or '-'}\nvane {a.vane or '-'}\nvane_low {a.vane_low or '-'}\nvane_thick {a.vane_thick}\ncut_inserts {int(a.cut_inserts)}\nhopper2_fill {_f2}\nextra_water_t_h {a.extra_water_t_h}\n"
+    f"skirts {a.skirts or '-'}\nvane {a.vane or '-'}\nvane_low {a.vane_low or '-'}\nvane_thick {a.vane_thick}\ncut_inserts {int(a.cut_inserts)}\nfloor {a.floor or '-'}\nhopper2_fill {_f2}\nextra_water_t_h {a.extra_water_t_h}\n"
     f"extra_air_nm3_h {a.extra_air_nm3_h}\nextra_n2_nm3_h {a.extra_n2_nm3_h}\nX_O2 {_kmol['O2'] / KMOL_H}\nX_H2O {X_H2O}\n"
     f"probes {','.join(n for n, _ in PROBE_LIST)}\n"
     + "".join(f"Ta_{n} {TA[n] + 273.15}\nAv_{n} {Av}\n" for n, _, _, _, Av, _ in [(i[0], 0, 0, 0, i[4], 0) for i in info])
