@@ -98,5 +98,5 @@ for c in sys.argv[1:]:
         print(f"{name:16s} {'-':7s} {'':>11s} {'':>7s} {'':>7s} | {'':>24s} | {st}")
     for z in zs:
         a, u = r[z]["all"], r[z]["upper"]
-        print(f"{name:16s} {z:7s} {a['U_mean']:11.1f} {a['lt3']:7.0%} {a['lt6']:7.0%} | {'':12s}{u['U_mean']:5.1f} "
-              f"{u['lt3']:5.0%} {u['lt6']:5.0%} | {st}")
+        us = f"{u['U_mean']:5.1f} {u['lt3']:5.0%} {u['lt6']:5.0%}" if u else f"{'-':>17s}"
+        print(f"{name:16s} {z:7s} {a['U_mean']:11.1f} {a['lt3']:7.0%} {a['lt6']:7.0%} | {'':12s}{us} | {st}")
