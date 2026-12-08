@@ -1,0 +1,13 @@
+{
+ "SKIRTS": {
+  "all": {
+   "n": 136,
+   "U_mean": 11.40826805648163,
+   "lt3": 0.0,
+   "lt6": 0.0
+  },
+  "upper": null
+ },
+ "stagnant_gas_path_m3": 10.702152431999997,
+ "stagnant_hoppers_m3": 42.85569252290001
+}
