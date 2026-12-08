@@ -98,6 +98,11 @@ def analyse(case):
         # upper side: wall-adjacent cells whose centre is above the nearest insert face centre is not available
         # without face geometry; use cells above the insert's local z (neighbour cell in the same column)
         res["inserts"] = dict(all=stats(cells, Um, V), upper=None)
+        duct = cells[C[cells, 2] > g.Z_CEIL]           # vanes in the ducts
+        boil = cells[C[cells, 2] <= g.Z_CEIL]          # skirts / plates in the boiler and hoppers
+        if len(duct) and len(boil):
+            res["inserts_duct"] = dict(all=stats(duct, Um, V), upper=None)
+            res["inserts_boiler"] = dict(all=stats(boil, Um, V), upper=None)
     gas = (C[:, 2] > g.Z_HOP)
     slow = Um < 2.0
     for zn in ("VANES", "SKIRTS"):      # blockage cells themselves are not gas volume
@@ -115,10 +120,10 @@ for c in sys.argv[1:]:
     r = analyse(Path(c))
     name = Path(c).name
     st = f"{r['stagnant_gas_path_m3']:.0f} / {r['stagnant_hoppers_m3']:.0f}"
-    zs = [z for z in ("VANES", "SKIRTS", "inserts") if z in r]
+    zs = [z for z in ("VANES", "SKIRTS", "inserts", "inserts_duct", "inserts_boiler") if z in r]
     if not zs:
         print(f"{name:16s} {'-':7s} {'':>11s} {'':>7s} {'':>7s} | {'':>24s} | {st}")
     for z in zs:
         a, u = r[z]["all"], r[z]["upper"]
         us = f"{u['U_mean']:5.1f} {u['lt3']:5.0%} {u['lt6']:5.0%}" if u else f"{'-':>17s}"
-        print(f"{name:16s} {z:7s} {a['U_mean']:11.1f} {a['lt3']:7.0%} {a['lt6']:7.0%} | {'':12s}{us} | {st}")
+        print(f"{name:16s} {z[:14]:14s} {a['U_mean']:11.1f} {a['lt3']:7.0%} {a['lt6']:7.0%} | {'':12s}{us} | {st}")
