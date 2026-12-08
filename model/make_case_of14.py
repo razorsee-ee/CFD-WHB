@@ -47,8 +47,8 @@ ap.add_argument("--vane", default="",
                      "'offset' into the duct (a fillet of the offset walls), plus a straight vertical tail; full width, "
                      "modelled as an impermeable cell layer (like the skirts)")
 ap.add_argument("--vane_low", default="",
-                help="turning vanes in the lower bend (vertical duct -> boiler under the ceiling), 'radius[:tail],...' (m): "
-                     "quarter circle around the inner corner (SHAFT, Z_CEIL) from vertical to horizontal, plus a horizontal "
+                help="turning vanes in the lower bend (vertical duct -> boiler under the ceiling), 'radius[:tail[:turn_deg]],...' (m): "
+                     "arc (quarter circle for turn 90) around the inner corner (SHAFT, Z_CEIL) from vertical to horizontal, plus a horizontal "
                      "tail to the right")
 ap.add_argument("--vane_thick", type=float, default=0.0, help="vane cell-layer thickness, m (0 = about one cell)")
 ap.add_argument("--refine", default="", help="local refinement box in the side section 'x0,z0,x1,z1' (m), full width; "
@@ -472,13 +472,15 @@ if VANES or VANES_LOW:
     _boxes = []
     for vl in VANES_LOW:
         rad, tail = vl[0], (vl[1] if len(vl) > 1 else 0.0)
+        th1 = math.radians(vl[2] if len(vl) > 2 else 90.0)   # turn from vertical (90 = to horizontal)
         st = R / 4
-        n_arc = max(2, int(rad * math.pi / 2 / st) + 1)
-        pts = [(g.SHAFT - rad * math.cos(math.pi / 2 * k / n_arc), Zc - rad * math.sin(math.pi / 2 * k / n_arc))
-               for k in range(n_arc + 1)]
-        pts += [(g.SHAFT + st * (k + 1), Zc - rad) for k in range(int(tail / st))]
-        VANE_INFO.append(f"low R {rad} tail {tail}: from ({g.SHAFT - rad:.2f},{Zc:.2f}) to ({g.SHAFT:.2f},{Zc - rad:.2f}) "
-                         f"-> ({g.SHAFT + tail:.2f},{Zc - rad:.2f})")
+        n_arc = max(2, int(rad * th1 / st) + 1)
+        pts = [(g.SHAFT - rad * math.cos(th1 * k / n_arc), Zc - rad * math.sin(th1 * k / n_arc)) for k in range(n_arc + 1)]
+        ex, ez = pts[-1]
+        dx, dz = math.sin(th1), -math.cos(th1)             # direction at the end of the arc
+        pts += [(ex + dx * st * (k + 1), ez + dz * st * (k + 1)) for k in range(int(tail / st))]
+        VANE_INFO.append(f"low R {rad} tail {tail} turn {math.degrees(th1):.0f} deg: from ({g.SHAFT - rad:.2f},{Zc:.2f}) "
+                         f"to ({ex:.2f},{ez:.2f}), surface {90 - math.degrees(th1):.0f} deg to horizontal at the end")
         _boxes += [f"({x - _hw:.4f} -100 {z - _hw:.4f}) ({x + _hw:.4f} 100 {z + _hw:.4f})" for x, z in pts]
     for off, rad, tail in VANES:
         pts, le, te, th = vane_points(off, rad, tail, R / 4)
