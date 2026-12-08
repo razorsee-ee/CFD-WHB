@@ -46,6 +46,10 @@ ap.add_argument("--vane", default="",
                      "circular arc tangent to the lower wall of the inclined duct and to the left shaft wall, both offset by "
                      "'offset' into the duct (a fillet of the offset walls), plus a straight vertical tail; full width, "
                      "modelled as an impermeable cell layer (like the skirts)")
+ap.add_argument("--vane_low", default="",
+                help="turning vanes in the lower bend (vertical duct -> boiler under the ceiling), 'radius[:tail],...' (m): "
+                     "quarter circle around the inner corner (SHAFT, Z_CEIL) from vertical to horizontal, plus a horizontal "
+                     "tail to the right")
 ap.add_argument("--vane_thick", type=float, default=0.0, help="vane cell-layer thickness, m (0 = about one cell)")
 ap.add_argument("--refine", default="", help="local refinement box in the side section 'x0,z0,x1,z1' (m), full width; "
                 "cells are split in x and z (refineMesh) --refine_levels times")
@@ -462,9 +466,20 @@ for item in filter(None, a.vane.split(",")):
     v = [float(x) for x in item.split(":")]
     VANES.append((v[0], v[1], v[2] if len(v) > 2 else 0.0))
 VANE_INFO = []
-if VANES:
+VANES_LOW = [tuple(float(x) for x in it.split(":")) for it in filter(None, a.vane_low.split(","))]
+if VANES or VANES_LOW:
     _hw = 0.5 * a.vane_thick if a.vane_thick else 0.6 * R
     _boxes = []
+    for vl in VANES_LOW:
+        rad, tail = vl[0], (vl[1] if len(vl) > 1 else 0.0)
+        st = R / 4
+        n_arc = max(2, int(rad * math.pi / 2 / st) + 1)
+        pts = [(g.SHAFT - rad * math.cos(math.pi / 2 * k / n_arc), Zc - rad * math.sin(math.pi / 2 * k / n_arc))
+               for k in range(n_arc + 1)]
+        pts += [(g.SHAFT + st * (k + 1), Zc - rad) for k in range(int(tail / st))]
+        VANE_INFO.append(f"low R {rad} tail {tail}: from ({g.SHAFT - rad:.2f},{Zc:.2f}) to ({g.SHAFT:.2f},{Zc - rad:.2f}) "
+                         f"-> ({g.SHAFT + tail:.2f},{Zc - rad:.2f})")
+        _boxes += [f"({x - _hw:.4f} -100 {z - _hw:.4f}) ({x + _hw:.4f} 100 {z + _hw:.4f})" for x, z in pts]
     for off, rad, tail in VANES:
         pts, le, te, th = vane_points(off, rad, tail, R / 4)
         VANE_INFO.append(f"{off}:{rad}:{tail} LE ({le[0]:.2f},{le[1]:.2f}) arc_end ({te[0]:.2f},{te[1]:.2f}) "
@@ -483,14 +498,16 @@ write("system/createZonesDict", "\n".join(zones))
 
 if a.refine:
     # local refinement (e.g. around the gas passage behind SH I); each next level shrinks by one coarse cell
-    rx0, rz0, rx1, rz1 = map(float, a.refine.split(","))
+    # several boxes: 'x0,z0,x1,z1;x0,z0,x1,z1' (must not overlap)
+    rboxes = [tuple(map(float, b.split(","))) for b in a.refine.split(";") if b]
     lv = []
     for k in range(a.refine_levels):
         d = k * R
+        bx = " ".join(f"({rx0 + d:.4f} -100 {rz0 + d:.4f}) ({rx1 - d:.4f} 100 {rz1 - d:.4f})" for rx0, rz0, rx1, rz1 in rboxes)
         lv.append(f"""    level{k + 1}
     {{
         type    box;
-        box     ({rx0 + d:.4f} -100 {rz0 + d:.4f}) ({rx1 - d:.4f} 100 {rz1 - d:.4f});
+        boxes   ({bx});
     }}""")
     write("system/refineMeshDict", f"""coordinates
 {{
@@ -684,7 +701,7 @@ if SKIRTS:
     }
 }
 """)
-if VANES:
+if VANES or VANES_LOW:
     models.append("""VANES_blockage
 {
     type            porosityForce;
@@ -1158,7 +1175,7 @@ runApplication reconstructPar -latestTime
     f"steam_kg_s {a.steam_kg_s}\nspray_kg_s {a.spray_kg_s}\nspray_h {a.spray_h}\n"
     f"spray_split {'0,0,1' if a.legacy_props else a.spray_split}\nlegacy_props {int(a.legacy_props)}\n"
     f"bundle_dp_fac {a.bundle_dp_fac}\n"
-    f"skirts {a.skirts or '-'}\nvane {a.vane or '-'}\nvane_thick {a.vane_thick}\nhopper2_fill {_f2}\nextra_water_t_h {a.extra_water_t_h}\n"
+    f"skirts {a.skirts or '-'}\nvane {a.vane or '-'}\nvane_low {a.vane_low or '-'}\nvane_thick {a.vane_thick}\nhopper2_fill {_f2}\nextra_water_t_h {a.extra_water_t_h}\n"
     f"extra_air_nm3_h {a.extra_air_nm3_h}\nextra_n2_nm3_h {a.extra_n2_nm3_h}\nX_O2 {_kmol['O2'] / KMOL_H}\nX_H2O {X_H2O}\n"
     f"probes {','.join(n for n, _ in PROBE_LIST)}\n"
     + "".join(f"Ta_{n} {TA[n] + 273.15}\nAv_{n} {Av}\n" for n, _, _, _, Av, _ in [(i[0], 0, 0, 0, i[4], 0) for i in info])
