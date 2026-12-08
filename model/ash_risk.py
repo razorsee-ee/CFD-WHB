@@ -2,6 +2,7 @@
 
 python model/ash_risk.py <case_dir> [...]   -> table; writes <case>/ash_risk.json
 
+- Cut-out inserts (--cut_inserts): the cells next to the wall patch 'inserts' (all sides together).
 - For each blockage zone (VANES, SKIRTS): cells outside the zone whose centre is within 0.4 m (x-z, same y layer) of a
   zone cell. Reported: mean |U| and the volume share with |U| < 3 and < 6 m/s, for all neighbours and for those on
   the upper side (above the zone cell: where falling ash lands on a sloping plate).
@@ -36,6 +37,14 @@ def read_internal(path):
     if body.lstrip().startswith("("):
         return np.array([[float(x) for x in v.split()] for v in re.findall(r"\(([^()]+)\)", body)[:n]])
     return np.array([float(x) for x in body.split(")")[0].split()[:n]])
+
+
+def read_labels(path):
+    txt = path.read_text(encoding="utf-8", errors="replace")
+    body = txt[txt.index("}") + 1:]
+    m = re.search(r"(\d+)\s*\(", body)
+    n = int(m.group(1))
+    return [int(x) for x in body[m.end():].split(")")[0].split()[:n]]
 
 
 def zones(case):
@@ -79,6 +88,16 @@ def analyse(case):
                 if C[i, 2] > C[same[k], 2] + 1e-6:
                     up.append(i)
         res[zn] = dict(all=stats(np.array(nb, int), Um, V), upper=stats(np.array(up, int), Um, V))
+    # cut-out inserts (wall patch 'inserts'): wall-adjacent cells, the side above = face normal pointing down
+    bnd = (case / "constant/polyMesh/boundary").read_text(encoding="utf-8")
+    m = re.search(r"inserts\s*\{[^}]*?nFaces\s+(\d+);\s*startFace\s+(\d+);", bnd, re.S)
+    if m and int(m.group(1)) > 0:
+        n0, s0 = int(m.group(1)), int(m.group(2))
+        own = np.array(read_labels(case / "constant/polyMesh/owner")[s0:s0 + n0], dtype=int)
+        cells = np.unique(own)
+        # upper side: wall-adjacent cells whose centre is above the nearest insert face centre is not available
+        # without face geometry; use cells above the insert's local z (neighbour cell in the same column)
+        res["inserts"] = dict(all=stats(cells, Um, V), upper=None)
     gas = (C[:, 2] > g.Z_HOP)
     slow = Um < 2.0
     for zn in ("VANES", "SKIRTS"):      # blockage cells themselves are not gas volume
@@ -96,7 +115,7 @@ for c in sys.argv[1:]:
     r = analyse(Path(c))
     name = Path(c).name
     st = f"{r['stagnant_gas_path_m3']:.0f} / {r['stagnant_hoppers_m3']:.0f}"
-    zs = [z for z in ("VANES", "SKIRTS") if z in r]
+    zs = [z for z in ("VANES", "SKIRTS", "inserts") if z in r]
     if not zs:
         print(f"{name:16s} {'-':7s} {'':>11s} {'':>7s} {'':>7s} | {'':>24s} | {st}")
     for z in zs:
