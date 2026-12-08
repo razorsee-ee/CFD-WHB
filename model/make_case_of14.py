@@ -71,6 +71,9 @@ ap.add_argument("--t_in", type=float, default=750.0,
                 help="gas temperature at the inlet (mixed gas from the cyclones), C; DCS regime A ~750, regime B 768.7")
 ap.add_argument("--steam_kg_s", type=float, default=15.9, help="steam through the superheaters before sprays, kg/s (DCS: 16.17 at outlet)")
 ap.add_argument("--spray_kg_s", type=float, default=0.25, help="spray water into steam (total), kg/s; split by --spray_split")
+ap.add_argument("--spray_ctrl", default="",
+                help="spray control set points 'T_SHII_in,T_SHIIIa_in,T_out' (C): the three sprays are sized in the summary "
+                     "from the stage heat (--spray_kg_s/--spray_split then ignored); steam temperatures go to the next pass")
 ap.add_argument("--spray_h", type=float, default=1087.0, help="spray water enthalpy, kJ/kg (1087 = drum water at 250 C)")
 ap.add_argument("--duct_R", type=float, default=None,
                 help="deposits on the duct walls (inclined + vertical duct), m2K/W; default = wall_R")
@@ -1205,7 +1208,7 @@ runApplication reconstructPar -latestTime
     f"bundle_fac {a.bundle_fac}\nbundle_R {a.bundle_R}\ndust_frac {a.dust_frac}\n"
     f"hopper_fill {a.hopper_fill}\nabsorb {a.absorb}\nduct_R {DUCT_R}\nscenario {a.scenario}\n"
     f"RES {a.res}\nNY {a.ny}\nbundle_nx {a.bundle_nx}\ncorner {0 if a.no_corner else g.CORNER}\nrefine {a.refine or '-'}:{a.refine_levels}\nZ_ASH {Z_ASH}\n"
-    f"steam_kg_s {a.steam_kg_s}\nspray_kg_s {a.spray_kg_s}\nspray_h {a.spray_h}\n"
+    f"steam_kg_s {a.steam_kg_s}\nspray_kg_s {a.spray_kg_s}\nspray_h {a.spray_h}\nspray_ctrl {a.spray_ctrl or '-'}\n"
     f"spray_split {'0,0,1' if a.legacy_props else a.spray_split}\nlegacy_props {int(a.legacy_props)}\n"
     f"bundle_dp_fac {a.bundle_dp_fac}\n"
     f"skirts {a.skirts or '-'}\nvane {a.vane or '-'}\nvane_low {a.vane_low or '-'}\nvane_thick {a.vane_thick}\ncut_inserts {int(a.cut_inserts)}\nhopper2_fill {_f2}\nextra_water_t_h {a.extra_water_t_h}\n"

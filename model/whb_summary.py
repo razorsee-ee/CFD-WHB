@@ -93,6 +93,13 @@ TH = [(250.4, 2800.8), (275, 2886.2), (300, 2961.7), (350, 3093.3), (400, 3214.5
       (450, 3331.2), (500, 3446.0), (550, 3559.7), (600, 3674.9), (700, 3906.3)]
 
 
+def h_of(T):
+    for (t0, h0), (t1, h1) in zip(TH, TH[1:]):
+        if T <= t1:
+            return h0 + (h1 - h0) * (T - t0) / (t1 - t0)
+    return TH[-1][1]
+
+
 def T_of(h):
     if h <= TH[0][1]:
         return TH[0][0]
@@ -178,8 +185,22 @@ if Qb:
     split = dict(zip(("SH3", "SH2", "SH1"), map(float, info.get("spray_split", "0,0,1").split(","))))
     h, m = TH[0][1], m_s
     steam, mean, txt = {}, {}, []
+    # spray control (--spray_ctrl T_SHII_in,T_SHIIIa_in,T_out): sprays sized to the set points from the stage heat
+    ctrl = [float(x) for x in info.get("spray_ctrl", "-").split(",")] if info.get("spray_ctrl", "-") != "-" else None
+    sprays = {}
     for n in ("SH4", "SH3", "SH2", "SH1"):
-        dm = m_sp * split.get(n, 0.0)
+        if ctrl:
+            if n in ("SH3", "SH2"):     # set point at the inlet of SH II / SH IIIa
+                hs = h_of(ctrl[0] if n == "SH3" else ctrl[1])
+                dm = max(0.0, m * (h - hs) / (hs - h_sp))
+            elif n == "SH1":           # set point at the outlet of SH IIIb
+                hs = h_of(ctrl[2])
+                dm = max(0.0, (m * h + Qb[n] / 1e3 - m * hs) / (hs - h_sp))
+            else:
+                dm = 0.0
+        else:
+            dm = m_sp * split.get(n, 0.0)
+        sprays[n] = dm
         if dm > 0:
             h = (m * h + dm * h_sp) / (m + dm)
             m += dm
@@ -189,6 +210,10 @@ if Qb:
         mean[n] = (T_in + T_of(h)) / 2
         txt.append(f"{STAGE[n]}: {T_in:.0f}->{T_of(h):.0f}")
     print("Steam (model, 40 bar steam tables): " + ", ".join(txt) + f" °C  -> outlet {T_of(h):.0f} °C")
+    if ctrl:
+        print(f"Spray control, set points SH II in {ctrl[0]:g} / SH IIIa in {ctrl[1]:g} / outlet {ctrl[2]:g} °C: sprays "
+              f"before SH II {sprays['SH3']:.2f}, SH IIIa {sprays['SH2']:.2f}, SH IIIb {sprays['SH1']:.2f} kg/s "
+              f"(total {sum(sprays.values()):.2f}); steam out {m:.2f} kg/s")
     print("Steam (DCS, 16.2 kg/s):             " + ", ".join(f"{STAGE[n]}: {a}->{b}" for n, (a, b) in DCS_STEAM.items())
           + " °C")
     print("Stage heat SH I / II / IIIa / IIIb, MW: model " + " / ".join(f"{Qb[n] / 1e6:.2f}" for n in ("SH4", "SH3", "SH2", "SH1"))
@@ -196,7 +221,8 @@ if Qb:
     used = ", ".join(f"{STAGE[n]} {F(f'Ta_{n}') - 273.15:.0f}" for n in ("SH4", "SH3", "SH2", "SH1"))
     print(f"Steam temperature used in this pass (stage mean): {used} °C")
     (case / "ta_next.txt").write_text(",".join(f"{mean[n]:.1f}" for n in ("SH1", "SH2", "SH3", "SH4")))
-    out.update(Q_sh_MW=Q_sh / 1e6, steam=steam, steam_out=T_of(h))
+    out.update(Q_sh_MW=Q_sh / 1e6, steam=steam, steam_out=T_of(h),
+               sprays_kg_s={STAGE[n]: v for n, v in sprays.items() if n != "SH4"}, steam_out_kg_s=m)
 
 if bulk:
     print("\nBulk gas temperature (enthalpy flux) between bundles, °C:   whole | above bundle bottom | below "
