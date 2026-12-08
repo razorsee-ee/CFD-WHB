@@ -41,6 +41,12 @@ ap.add_argument("--skirts", default="",
                      "sh1, sh2, sh3 (after that bundle), sh4 (between SH4 and the wall), sh4end (right behind SH4, down to the hopper wall)")
 ap.add_argument("--skirt_thick", type=float, default=0.0,
                 help="skirt thickness, m (0 = one coarse cell, as before); with it the sh4end skirt starts right at the SH4 end")
+ap.add_argument("--vane", default="",
+                help="turning vanes in the bend from the inclined duct into the vertical duct, 'offset:radius[:tail],...' (m): "
+                     "circular arc tangent to the lower wall of the inclined duct and to the left shaft wall, both offset by "
+                     "'offset' into the duct (a fillet of the offset walls), plus a straight vertical tail; full width, "
+                     "modelled as an impermeable cell layer (like the skirts)")
+ap.add_argument("--vane_thick", type=float, default=0.0, help="vane cell-layer thickness, m (0 = about one cell)")
 ap.add_argument("--refine", default="", help="local refinement box in the side section 'x0,z0,x1,z1' (m), full width; "
                 "cells are split in x and z (refineMesh) --refine_levels times")
 ap.add_argument("--no_corner", action="store_true",
@@ -426,6 +432,53 @@ if SKIRTS:
     boxes       ({_boxes});
 }}
 """)
+
+
+def vane_points(offset, radius, tail, step):
+    """centre line of a vane: fillet arc of the two offset inner walls + vertical tail, points every 'step'"""
+    (x0, z0), (x3, z3) = g.BEND_INNER, g.INLET_INNER
+    L = math.hypot(x0 - x3, z0 - z3)
+    d1 = ((x0 - x3) / L, (z0 - z3) / L)            # flow direction in the inclined duct
+    n1 = (-d1[1], d1[0]) if -d1[1] > 0 else (d1[1], -d1[0])   # normal of the lower wall into the duct
+    # corner P of the offset walls: x = offset and n1.(p - BEND_INNER) = offset
+    px = offset
+    pz = z0 + (offset - n1[0] * (px - x0)) / n1[1]
+    th = math.acos(-d1[1])                         # turning angle from d1 to (0, -1)
+    t = radius * math.tan(th / 2)                  # tangent length
+    le = (px - d1[0] * t, pz - d1[1] * t)          # leading edge (tangent to the inclined duct)
+    te = (px, pz - t)                              # end of the arc (vertical)
+    cx, cz = px - radius, pz - t                   # arc centre (on the inner side)
+    a0 = math.atan2(le[1] - cz, le[0] - cx)
+    n_arc = max(2, int(radius * th / step) + 1)
+    pts = [(cx + radius * math.cos(a0 - (a0) * k / n_arc), cz + radius * math.sin(a0 - a0 * k / n_arc))
+           for k in range(n_arc + 1)]
+    n_t = int(tail / step)
+    pts += [(te[0], te[1] - step * (k + 1)) for k in range(n_t)]
+    return pts, le, te, th
+
+
+VANES = []
+for item in filter(None, a.vane.split(",")):
+    v = [float(x) for x in item.split(":")]
+    VANES.append((v[0], v[1], v[2] if len(v) > 2 else 0.0))
+VANE_INFO = []
+if VANES:
+    _hw = 0.5 * a.vane_thick if a.vane_thick else 0.6 * R
+    _boxes = []
+    for off, rad, tail in VANES:
+        pts, le, te, th = vane_points(off, rad, tail, R / 4)
+        VANE_INFO.append(f"{off}:{rad}:{tail} LE ({le[0]:.2f},{le[1]:.2f}) arc_end ({te[0]:.2f},{te[1]:.2f}) "
+                         f"turn {math.degrees(th):.1f} deg")
+        _boxes += [f"({x - _hw:.4f} -100 {z - _hw:.4f}) ({x + _hw:.4f} 100 {z + _hw:.4f})" for x, z in pts]
+    zones.append(f"""VANES
+{{
+    type        box;
+    zoneType    cell;
+    boxes       ({" ".join(_boxes)});
+}}
+""")
+    for _l in VANE_INFO:
+        print("vane:", _l)
 write("system/createZonesDict", "\n".join(zones))
 
 if a.refine:
@@ -619,6 +672,25 @@ if SKIRTS:
     porosityForce
     {
         cellZone        SKIRTS;
+        type            DarcyForchheimer;
+        d   (1e7 1e7 1e7);
+        f   (1e4 1e4 1e4);
+        coordinateSystem
+        {
+            type    cartesian;
+            origin  (0 0 0);
+            coordinateRotation { type axesRotation; e1 (1 0 0); e3 (0 0 1); }
+        }
+    }
+}
+""")
+if VANES:
+    models.append("""VANES_blockage
+{
+    type            porosityForce;
+    porosityForce
+    {
+        cellZone        VANES;
         type            DarcyForchheimer;
         d   (1e7 1e7 1e7);
         f   (1e4 1e4 1e4);
@@ -1086,7 +1158,7 @@ runApplication reconstructPar -latestTime
     f"steam_kg_s {a.steam_kg_s}\nspray_kg_s {a.spray_kg_s}\nspray_h {a.spray_h}\n"
     f"spray_split {'0,0,1' if a.legacy_props else a.spray_split}\nlegacy_props {int(a.legacy_props)}\n"
     f"bundle_dp_fac {a.bundle_dp_fac}\n"
-    f"skirts {a.skirts or '-'}\nhopper2_fill {_f2}\nextra_water_t_h {a.extra_water_t_h}\n"
+    f"skirts {a.skirts or '-'}\nvane {a.vane or '-'}\nvane_thick {a.vane_thick}\nhopper2_fill {_f2}\nextra_water_t_h {a.extra_water_t_h}\n"
     f"extra_air_nm3_h {a.extra_air_nm3_h}\nextra_n2_nm3_h {a.extra_n2_nm3_h}\nX_O2 {_kmol['O2'] / KMOL_H}\nX_H2O {X_H2O}\n"
     f"probes {','.join(n for n, _ in PROBE_LIST)}\n"
     + "".join(f"Ta_{n} {TA[n] + 273.15}\nAv_{n} {Av}\n" for n, _, _, _, Av, _ in [(i[0], 0, 0, 0, i[4], 0) for i in info])
