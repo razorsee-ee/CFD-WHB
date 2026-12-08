@@ -38,7 +38,7 @@ ap.add_argument("--hopper_fill", type=float, default=0.10, help="ash fill of the
 ap.add_argument("--hopper2_fill", type=float, default=None, help="ash fill of the right hopper (default = hopper_fill)")
 ap.add_argument("--skirts", default="",
                 help="vertical skirts from the bundle bottoms downwards, 'place:depth_m,...'; places: evap (after the evaporator), "
-                     "sh1, sh2, sh3 (after that bundle), sh4 (between SH4 and the wall), sh4end (right behind SH4, down to the hopper wall)")
+                     "sh1, sh2, sh3 (after that bundle), sh4 (between SH4 and the wall), sh4end (right behind SH4, down to the hopper wall), hopc (centre of the right hopper bottom)")
 ap.add_argument("--skirt_thick", type=float, default=0.0,
                 help="skirt thickness, m (0 = one coarse cell, as before); with it the sh4end skirt starts right at the SH4 end")
 ap.add_argument("--vane", default="",
@@ -428,6 +428,8 @@ _bx = {n: (x0, x1) for n, x0, x1 in g.BUNDLES}
 SKIRT_X = {"evap": (_bx["EVAP"][1] + _bx["SH1"][0]) / 2, "sh1": (_bx["SH1"][1] + _bx["SH2"][0]) / 2,
            "sh2": (_bx["SH2"][1] + _bx["SH3"][0]) / 2, "sh3": (_bx["SH3"][1] + _bx["SH4"][0]) / 2,
            "sh4": (_bx["SH4"][1] + g.X_RIGHT) / 2,
+           # centre of the right hopper bottom (between SH IIIa and SH II)
+           "hopc": (g.HOP2_BOT[0] + g.HOP2_BOT[1]) / 2,
            # right behind SH4: vertically down to the sloped hopper wall - closes the gas exit from under the bundles
            "sh4end": _bx["SH4"][1] + (0.5 * a.skirt_thick if a.skirt_thick else 0.5 * R)}
 CUT_BOXES = []     # boxes of all inserts (for --cut_inserts)
