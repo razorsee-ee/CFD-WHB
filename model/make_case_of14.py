@@ -50,6 +50,9 @@ ap.add_argument("--vane_low", default="",
                 help="turning vanes in the lower bend (vertical duct -> boiler under the ceiling), 'radius[:tail[:turn_deg]],...' (m): "
                      "arc (quarter circle for turn 90) around the inner corner (SHAFT, Z_CEIL) from vertical to horizontal, plus a horizontal "
                      "tail to the right")
+ap.add_argument("--cut_inserts", action="store_true",
+                help="vanes and skirts are cut out of the mesh (subsetMesh) and become an adiabatic wall patch 'inserts' "
+                     "(noSlip, wall functions) instead of blockage cell layers")
 ap.add_argument("--vane_thick", type=float, default=0.0, help="vane cell-layer thickness, m (0 = about one cell)")
 ap.add_argument("--refine", default="", help="local refinement box in the side section 'x0,z0,x1,z1' (m), full width; "
                 "cells are split in x and z (refineMesh) --refine_levels times")
@@ -346,6 +349,9 @@ for name, quad, (n1, g1), (n2, g2) in blocks:
     if name.startswith("hop") and Z_ASH > 0:   # face p0-p1 (ash surface)
         faces_ash.append((front[0], back[0], back[1], front[1]))
 
+# empty wall patch for the cut-out inserts (filled by subsetMesh)
+INS_PATCH = "    inserts\n    {\n        type wall;\n        faces ();\n    }\n" \
+    if a.cut_inserts and (a.vane or a.vane_low or a.skirts) else ""
 vtxt = "\n".join(f"    ({x:.15g} {y:.15g} {z:.15g})" for x, y, z in verts)
 ftxt = lambda fl: "\n".join(f"            ({' '.join(map(str, f))})" for f in fl)
 write("system/blockMeshDict", f"""convertToMeters 1;
@@ -394,7 +400,7 @@ boundary
 {ftxt(faces_ash)}
         );
     }}
-);
+{INS_PATCH});
 
 defaultPatch
 {{
@@ -421,6 +427,7 @@ SKIRT_X = {"evap": (_bx["EVAP"][1] + _bx["SH1"][0]) / 2, "sh1": (_bx["SH1"][1] +
            "sh4": (_bx["SH4"][1] + g.X_RIGHT) / 2,
            # right behind SH4: vertically down to the sloped hopper wall - closes the gas exit from under the bundles
            "sh4end": _bx["SH4"][1] + (0.5 * a.skirt_thick if a.skirt_thick else 0.5 * R)}
+CUT_BOXES = []     # boxes of all inserts (for --cut_inserts)
 SKIRTS = []
 for item in filter(None, a.skirts.split(",")):
     where, depth = item.split(":")
@@ -429,7 +436,9 @@ if SKIRTS:
     _hw = 0.5 * a.skirt_thick if a.skirt_thick else 0.55 * R
     _boxes = " ".join(f"({xs - _hw:.6f} -100 {Zh - depth:.6f}) ({xs + _hw:.6f} 100 {Zh:.6f})"
                       for _, xs, depth in SKIRTS)
-    zones.append(f"""SKIRTS
+    CUT_BOXES.append(_boxes)
+    if not a.cut_inserts:
+        zones.append(f"""SKIRTS
 {{
     type        box;
     zoneType    cell;
@@ -473,7 +482,7 @@ if VANES or VANES_LOW:
     for vl in VANES_LOW:
         rad, tail = vl[0], (vl[1] if len(vl) > 1 else 0.0)
         th1 = math.radians(vl[2] if len(vl) > 2 else 90.0)   # turn from vertical (90 = to horizontal)
-        st = R / 4
+        st = min(R / 4, _hw)
         n_arc = max(2, int(rad * th1 / st) + 1)
         pts = [(g.SHAFT - rad * math.cos(th1 * k / n_arc), Zc - rad * math.sin(th1 * k / n_arc)) for k in range(n_arc + 1)]
         ex, ez = pts[-1]
@@ -483,11 +492,13 @@ if VANES or VANES_LOW:
                          f"to ({ex:.2f},{ez:.2f}), surface {90 - math.degrees(th1):.0f} deg to horizontal at the end")
         _boxes += [f"({x - _hw:.4f} -100 {z - _hw:.4f}) ({x + _hw:.4f} 100 {z + _hw:.4f})" for x, z in pts]
     for off, rad, tail in VANES:
-        pts, le, te, th = vane_points(off, rad, tail, R / 4)
+        pts, le, te, th = vane_points(off, rad, tail, min(R / 4, _hw))
         VANE_INFO.append(f"{off}:{rad}:{tail} LE ({le[0]:.2f},{le[1]:.2f}) arc_end ({te[0]:.2f},{te[1]:.2f}) "
                          f"turn {math.degrees(th):.1f} deg")
         _boxes += [f"({x - _hw:.4f} -100 {z - _hw:.4f}) ({x + _hw:.4f} 100 {z + _hw:.4f})" for x, z in pts]
-    zones.append(f"""VANES
+    CUT_BOXES.append(" ".join(_boxes))
+    if not a.cut_inserts:
+        zones.append(f"""VANES
 {{
     type        box;
     zoneType    cell;
@@ -497,6 +508,18 @@ if VANES or VANES_LOW:
     for _l in VANE_INFO:
         print("vane:", _l)
 write("system/createZonesDict", "\n".join(zones))
+CUT = a.cut_inserts and bool(CUT_BOXES)
+if CUT:
+    write("system/subsetMeshDict", f"""zone
+{{
+    type        box;
+    zoneType    cell;
+    select      outside;
+    boxes       ({" ".join(CUT_BOXES)});
+}}
+
+patch   inserts;
+""")
 
 if a.refine:
     # local refinement (e.g. around the gas passage behind SH I); each next level shrinks by one coarse cell
@@ -683,7 +706,7 @@ scatterModel    none;
 
 sootModel       none;
 """)
-if SKIRTS:
+if SKIRTS and not CUT:
     # skirt = practically impermeable layer of cells (very high resistance in all directions)
     models.append("""SKIRTS_blockage
 {
@@ -703,7 +726,7 @@ if SKIRTS:
     }
 }
 """)
-if VANES or VANES_LOW:
+if (VANES or VANES_LOW) and not CUT:
     models.append("""VANES_blockage
 {
     type            porosityForce;
@@ -779,6 +802,11 @@ ASH_BC = {  # surface of hot ash in the hoppers: no heat exchange (and no radiat
 
 
 def field(name, cls, dim, internal, inlet, outlet, walls, duct=None):
+    # inserts (cut-out vanes/skirts): uncooled plates -> adiabatic, otherwise as walls
+    ins = ""
+    if CUT:
+        ib = I("type zeroGradient;") if name == "T" else walls
+        ins = f"    inserts\n    {{\n{ib}\n    }}\n"
     write(f"0/{name}", f"""dimensions      {dim};
 
 internalField   {internal};
@@ -805,7 +833,7 @@ boundaryField
     {{
 {I(ASH_BC[name])}
     }}
-}}
+{ins}}}
 """, cls=cls)
 
 
@@ -1161,6 +1189,9 @@ cd ${0%/*} || exit 1
 
 runApplication blockMesh
 [ -f system/refineMeshDict ] && runApplication refineMesh
+if [ -f system/subsetMeshDict ]; then
+    runApplication subsetMesh -noFields
+fi
 runApplication checkMesh
 runApplication createZones
 runApplication decomposePar
@@ -1177,7 +1208,7 @@ runApplication reconstructPar -latestTime
     f"steam_kg_s {a.steam_kg_s}\nspray_kg_s {a.spray_kg_s}\nspray_h {a.spray_h}\n"
     f"spray_split {'0,0,1' if a.legacy_props else a.spray_split}\nlegacy_props {int(a.legacy_props)}\n"
     f"bundle_dp_fac {a.bundle_dp_fac}\n"
-    f"skirts {a.skirts or '-'}\nvane {a.vane or '-'}\nvane_low {a.vane_low or '-'}\nvane_thick {a.vane_thick}\nhopper2_fill {_f2}\nextra_water_t_h {a.extra_water_t_h}\n"
+    f"skirts {a.skirts or '-'}\nvane {a.vane or '-'}\nvane_low {a.vane_low or '-'}\nvane_thick {a.vane_thick}\ncut_inserts {int(a.cut_inserts)}\nhopper2_fill {_f2}\nextra_water_t_h {a.extra_water_t_h}\n"
     f"extra_air_nm3_h {a.extra_air_nm3_h}\nextra_n2_nm3_h {a.extra_n2_nm3_h}\nX_O2 {_kmol['O2'] / KMOL_H}\nX_H2O {X_H2O}\n"
     f"probes {','.join(n for n, _ in PROBE_LIST)}\n"
     + "".join(f"Ta_{n} {TA[n] + 273.15}\nAv_{n} {Av}\n" for n, _, _, _, Av, _ in [(i[0], 0, 0, 0, i[4], 0) for i in info])
