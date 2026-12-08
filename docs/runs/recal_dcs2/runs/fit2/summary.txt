@@ -1,0 +1,43 @@
+Skirts: -; right hopper ash fill 10 %
+Iteration 1500: deposits R [m2K/W]: ducts 0.065, boiler walls 0.082, tubes 0.056; dust to bundles 40 %; absorption 0.923 1/m; sponge A
+Gas at the bottom of the vertical duct (area mean): 731 °C
+Gas before the evaporator (area mean of whole section): 710 °C
+Gas at outlet (mass-flux weighted): 622 °C   (DCS 618 °C)
+Heat given by gas: 16.4 MW   Pressure drop inlet-outlet: 168 Pa
+
+Bundle     gas T, °C  Ux, m/s  gas through bundle  heat, MW  max |U|, m/s
+EVAP  EVAP        707     6.98             94 %          1.06        13.4
+SH1   SH IIIb     694     5.64             77 %          1.89        13.0
+SH2   SH IIIa     664     3.41             48 %          1.98         6.6
+SH3   SH II       625     2.54             37 %          1.90         3.2
+SH4   SH I        608     3.65             55 %          2.18        15.2
+
+Superheaters: 7.96 MW   (steam 13.55 kg/s + spray 0.58 kg/s)
+Evaporator: 1.06 MW   Walls (remainder): 7.4 MW
+Steam (model, 40 bar steam tables): SH I: 250->300, SH II: 298->351, SH IIIa: 334->392, SH IIIb: 377->434 °C  -> outlet 434 °C
+Steam (DCS, 16.2 kg/s):             SH I: 251->291, SH II: 290->343, SH IIIa: 341->395, SH IIIb: 394->441 °C
+Stage heat SH I / II / IIIa / IIIb, MW: model 2.18 / 1.90 / 1.98 / 1.89 = 8.0;  DCS 2.19 / 2.30 / 2.15 / 1.76 = 8.4
+Steam temperature used in this pass (stage mean): SH I 275, SH II 323, SH IIIa 361, SH IIIb 410 °C
+
+Bulk gas temperature (enthalpy flux) between bundles, °C:   whole | above bundle bottom | below (over hopper) | share of flow below
+  before SH IIIb    706 |   706 |   795 |     1 %   (DCS thermocouple 702)
+  before SH IIIa    687 |   686 |   691 |    26 %   (DCS thermocouple 681)
+  before SH II      668 |   652 |   678 |    62 %   (DCS thermocouple 655)
+  before SH I       653 |   618 |   673 |    63 %   (DCS thermocouple 621)
+  after SH I        634 |   621 |   672 |    25 %
+  outlet duct       625 |   625 |     - |     0 %   (DCS thermocouple 618)
+
+Point probes between bundles, mid-width, °C:
+before          top     mid     low    DCS
+SH IIIb          709     719     708    702
+SH IIIa          685     695     693    681
+SH II            655     659     653    655
+SH I             615     617     645    621
+after SH I       582     613     668       
+outlet duct, centre: 640 °C (DCS 618)
+Vertical duct (DCS 'vertical path' ~725 °C, thermocouple near the wall at mid-width):
+  z = 22 m: near wall 730 °C, centre 740 °C
+  z = 26 m: near wall 734 °C, centre 744 °C
+  z = 30 m: near wall 738 °C, centre 747 °C
+
+Share < 100 %: the rest of the gas bypasses the bundle (underneath, over the hopper).
