@@ -1,0 +1,53 @@
+MDOT 89.15548879330406
+CP 1372.1661413574896
+T_IN 1029.15
+P_ABS 111800
+M_GAS 28.002
+wall_R 0.082
+bundle_fac 1.0
+bundle_R 0.056
+dust_frac 0.4
+hopper_fill 0.1
+absorb 0.923
+duct_R 0.065
+scenario A
+RES 0.3
+NY 8
+bundle_nx 8
+corner 0.95
+refine -:2
+Z_ASH 4.411515
+steam_kg_s 13.55
+spray_kg_s 0.58
+spray_h 1087.0
+spray_ctrl 285,310,999
+spray_split 0.086,0.517,0.397
+legacy_props 0
+bundle_dp_fac 2.0
+skirts -
+vane -
+vane_low -
+vane_thick 0.0
+cut_inserts 0
+hopper2_fill 0.1
+extra_water_t_h 14.0
+extra_air_nm3_h 10000.0
+extra_n2_nm3_h 2000.0
+X_O2 0.030283592663007345
+X_H2O 0.21323711444141372
+probes before_SH1_top,before_SH1_mid,before_SH1_low,before_SH2_top,before_SH2_mid,before_SH2_low,before_SH3_top,before_SH3_mid,before_SH3_low,before_SH4_top,before_SH4_mid,before_SH4_low,after_SH4_top,after_SH4_mid,after_SH4_low,outlet_mid,shaftwall_22,shaftmid_22,shaftwall_26,shaftmid_26,shaftwall_30,shaftmid_30
+Ta_EVAP 523.15
+Av_EVAP 17.832105750415547
+Ta_SH1 669.95
+Av_SH1 18.106445838883452
+Ta_SH2 612.05
+Av_SH2 18.106445838883452
+Ta_SH3 583.75
+Av_SH3 18.10644583888341
+Ta_SH4 547.95
+Av_SH4 18.10644583888341
+htc_EVAP 0:13.004 0.25:13.313 0.5:13.611 1:14.002 1.5:14.273 2:14.482 3:14.796 4:15.028 5:15.21 6:15.36 7:15.486 8:15.594 10:15.772 12:15.914 15:16.082 20:16.288 30:16.553
+htc_SH1 0:12.545 0.25:12.913 0.5:13.25 1:13.68 1.5:13.971 2:14.192 3:14.517 4:14.752 5:14.934 6:15.082 7:15.205 8:15.31 10:15.48 12:15.615 15:15.772 20:15.963 30:16.204
+htc_SH2 0:12.308 0.25:12.726 0.5:13.097 1:13.567 1.5:13.881 2:14.118 3:14.463 4:14.711 5:14.903 6:15.057 7:15.185 8:15.294 10:15.47 12:15.609 15:15.77 20:15.964 30:16.209
+htc_SH3 0:12.07 0.25:12.544 0.5:12.951 1:13.46 1.5:13.798 2:14.051 3:14.417 4:14.677 5:14.877 6:15.038 7:15.17 8:15.283 10:15.464 12:15.606 15:15.771 20:15.969 30:16.216
+htc_SH4 0:11.812 0.25:12.35 0.5:12.798 1:13.351 1.5:13.715 2:13.984 3:14.371 4:14.645 5:14.853 6:15.02 7:15.157 8:15.273 10:15.46 12:15.606 15:15.774 20:15.974 30:16.224
