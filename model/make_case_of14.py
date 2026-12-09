@@ -36,6 +36,11 @@ ap.add_argument("--dust_frac", type=float, default=0.4,
                 help="share of the 50 t/h of ash that passes the first hopper into the bundles")
 ap.add_argument("--dust_um", type=float, default=20.0,
                 help="mean dust particle size for the dust radiation, um (assumption 20)")
+ap.add_argument("--tc_x", default="10.66,12.97,16.08,17.65",
+                help="x of the DCS gas thermocouples before SH IIIb, IIIa, II, I (user sketch 09.12), m")
+ap.add_argument("--tc_depth", type=float, default=1.6, help="thermocouple depth below the ceiling, m (mid-width)")
+ap.add_argument("--dcs_gas", default="", help="DCS gas T before SH IIIb, IIIa, II, I and mixed outlet, C (for the summary)")
+ap.add_argument("--dcs_q", default="", help="DCS stage heat SH I, II, IIIa, IIIb, MW (for the summary)")
 ap.add_argument("--hopper_fill", type=float, default=0.10, help="ash fill of the hoppers, volume fraction")
 ap.add_argument("--hopper2_fill", type=float, default=None, help="ash fill of the right hopper (default = hopper_fill)")
 ap.add_argument("--skirts", default="",
@@ -925,6 +930,8 @@ PROBE_LIST = []
 for _n, _x in _gaps.items():
     for _lab, _z in (("top", Zc - 1.0), ("mid", Zh + g.BUNDLE_DEPTH / 2), ("low", Zh + 0.5)):
         PROBE_LIST.append((f"{_n}_{_lab}", (_x, 0.0, _z)))
+for _n, _x in zip(("SH1", "SH2", "SH3", "SH4"), map(float, a.tc_x.split(","))):
+    PROBE_LIST.append((f"tc_{_n}", (_x, 0.0, Zc - a.tc_depth)))      # DCS thermocouples
 PROBE_LIST.append(("outlet_mid", (g.X_OUT + 2.0, 0.0, (g.Z_OUT_BOT + g.Z_OUT_TOP) / 2)))
 # "vertical path" thermocouple (~725 C): vertical duct, mid-width of the 3.7 m wall,
 # short insertion (~0.15 m from the wall); height unknown - three heights, near wall and centre
@@ -1226,6 +1233,8 @@ runApplication reconstructPar -latestTime
     f"skirts {a.skirts or '-'}\nvane {a.vane or '-'}\nvane_low {a.vane_low or '-'}\nvane_thick {a.vane_thick}\ncut_inserts {int(a.cut_inserts)}\nfloor {a.floor or '-'}\nhopper2_fill {_f2}\nextra_water_t_h {a.extra_water_t_h}\n"
     f"extra_air_nm3_h {a.extra_air_nm3_h}\nextra_n2_nm3_h {a.extra_n2_nm3_h}\nX_O2 {_kmol['O2'] / KMOL_H}\nX_H2O {X_H2O}\n"
     f"probes {','.join(n for n, _ in PROBE_LIST)}\n"
+    + (f"dcs_gas {a.dcs_gas}\n" if a.dcs_gas else "") + (f"dcs_q {a.dcs_q}\n" if a.dcs_q else "")
+    + f"tc_x {a.tc_x}\ntc_depth {a.tc_depth}\n"
     + "".join(f"Ta_{n} {TA[n] + 273.15}\nAv_{n} {Av}\n" for n, _, _, _, Av, _ in [(i[0], 0, 0, 0, i[4], 0) for i in info])
     + "".join(f"htc_{n} " + " ".join(f"{u:g}:{h:.5g}" for u, h in TAB[n]) + "\n" for n, _, _ in g.BUNDLES),
     encoding="utf-8")

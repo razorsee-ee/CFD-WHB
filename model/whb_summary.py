@@ -36,8 +36,13 @@ STAGE = {"SH1": "SH IIIb", "SH2": "SH IIIa", "SH3": "SH II", "SH4": "SH I", "EVA
 # DCS reference (period with 16.2 kg/s steam, sprays ~0.25 kg/s)
 DCS_GAS = {"before_SH1": 702, "before_SH2": 681, "before_SH3": 655, "before_SH4": 621, "outlet": 618,
            "shaft": 725}
+if info.get("dcs_gas"):
+    _g = [float(v) for v in info["dcs_gas"].split(",")]
+    DCS_GAS.update(dict(zip(("before_SH1", "before_SH2", "before_SH3", "before_SH4", "outlet"), _g)))
 DCS_STEAM = {"SH4": (251, 291), "SH3": (290, 343), "SH2": (341, 395), "SH1": (394, 441)}
 DCS_Q = {"SH4": 2.19, "SH3": 2.30, "SH2": 2.15, "SH1": 1.76}
+if info.get("dcs_q"):
+    DCS_Q = dict(zip(("SH4", "SH3", "SH2", "SH1"), (float(v) for v in info["dcs_q"].split(","))))
 
 
 def last_row(name, fname):
@@ -126,7 +131,7 @@ for nm, lab in (("T_shaftExit", "Gas at the bottom of the vertical duct (area me
         print(f"{lab}: {nums(last_row(nm, 'surfaceFieldValue.dat'))[1] - 273.15:.0f} °C")
     except (IndexError, StopIteration):
         pass
-print(f"Gas at outlet (mass-flux weighted): {T_out - 273.15:.0f} °C   (DCS 618 °C)")
+print(f"Gas at outlet (mass-flux weighted): {T_out - 273.15:.0f} °C   (DCS {DCS_GAS['outlet']:g} °C)")
 print(f"Heat given by gas: {Q_tot / 1e6:.1f} MW   Pressure drop inlet-outlet: {p_in - P_ABS:.0f} Pa")
 
 A = g.BUNDLE_DEPTH * g.W
@@ -250,7 +255,12 @@ if names and pf:
         v = [vals.get(f"{gname}_{h}", float("nan")) for h in ("top", "mid", "low")]
         d = DCS_GAS.get(gname)
         print(f"{lab:12s} {v[0]:7.0f} {v[1]:7.0f} {v[2]:7.0f}   {d if d else '':>4}")
-    print(f"outlet duct, centre: {vals.get('outlet_mid', float('nan')):.0f} °C (DCS 618)")
+    print(f"outlet duct, centre: {vals.get('outlet_mid', float('nan')):.0f} °C (DCS {DCS_GAS['outlet']:g})")
+    if "tc_SH1" in vals:
+        print(f"DCS thermocouples ({info.get('tc_depth', '?')} m below the ceiling, mid-width, x {info.get('tc_x', '?')}):")
+        for gname, lab in (("SH1", "SH IIIb"), ("SH2", "SH IIIa"), ("SH3", "SH II"), ("SH4", "SH I")):
+            d = DCS_GAS.get(f"before_{gname}")
+            print(f"  before {lab:8s} model {vals[f'tc_{gname}']:6.1f}   DCS {d:g}   diff {vals[f'tc_{gname}'] - d:+5.1f} K")
     if "shaftwall_22" in vals:
         print("Vertical duct (DCS 'vertical path' ~725 °C, thermocouple near the wall at mid-width):")
         for zz in ("22", "26", "30"):
