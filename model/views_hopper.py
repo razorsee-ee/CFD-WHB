@@ -101,7 +101,7 @@ def main(case):
     sk = info.get("skirts", "-")
     hf = info.get("hopper2_fill", "")
     fig.suptitle(f"{case.name}: hoppers under the bundles, mid-width (iteration {t.name}); "
-                 f"skirts {sk}; right hopper fill {hf}. Red hatched = plates", fontsize=10)
+                 f"skirts {sk}; right hopper fill {hf}; {len(C):,} cells. Red hatched = plates", fontsize=10)
     fig.tight_layout()
     out_png = case / "views_hopper.png"
     fig.savefig(out_png, dpi=85)

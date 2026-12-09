@@ -193,7 +193,7 @@ for ax, (f, lev, cm, lab) in zip(axes, panels):
         ax.quiver(px[k], pz[k], Us[k, 0], Us[k, 2], color="w", scale=300, width=0.002, alpha=0.8)
     ax.set_aspect("equal"); ax.set_title(lab, fontsize=10)
     ax.set_xlabel("x, m (gas flow direction)"); ax.set_ylabel("z, m")
-fig.suptitle(f"{case.name}: longitudinal section at mid-width (iteration {t.name})", fontsize=11)
+fig.suptitle(f"{case.name}: longitudinal section at mid-width (iteration {t.name}, {len(C):,} cells)", fontsize=11)
 fig.tight_layout()
 fig.savefig(case / "views_long.png", dpi=90)
 plt.close(fig)
@@ -224,7 +224,7 @@ if b and b["all"][1]:
     sub = f"gas below the bundle bottoms: {share:.0f} % of the flow (bulk {b['below'][0]:.0f} °C)"
 else:
     sub = ""
-fig.suptitle(f"{case.name}: section x = {xc:.2f} m (between SH IIIa and SH II). {sub}", fontsize=10)
+fig.suptitle(f"{case.name}: section x = {xc:.2f} m (between SH IIIa and SH II), {len(C):,} cells. {sub}", fontsize=10)
 fig.tight_layout()
 fig.savefig(case / "views_cross.png", dpi=90)
 plt.close(fig)

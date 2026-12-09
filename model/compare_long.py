@@ -29,6 +29,7 @@ for d, lab, ins in cases:
     x, y, z = C.T
     sel = (y > 0) & (y < width(z) / 12 * 1.01) & (x > -1) & (x < 24) & (z > 3) & (z < 22)
     s = json.load(open(c / "summary.json"))
+    s["n_cells"] = len(C)
     data.append((lab, ins, x[sel], z[sel], U[sel], T[sel], s))
 for key, lev, cm, title, fn in (("U", np.linspace(0, 15, 31), "viridis", "|U|, м/с", f"cmp{TAG}_U.png"),
                                 ("T", np.linspace(250, 760, 52), "inferno", "T газа, °C", f"cmp{TAG}_T.png")):
@@ -49,7 +50,7 @@ for key, lev, cm, title, fn in (("U", np.linspace(0, 15, 31), "viridis", "|U|, �
                     ha="center", color="k", fontsize=12, weight="bold")
         for xs, zs in ins: ax.plot(xs, zs, c="red", lw=5)
         t = s["through_pct"]
-        ax.set_title(f"{lab}\nQ газа {s['Q_gas_MW']:.1f} МВт · Q SH {s['Q_sh_MW']:.2f} МВт · пар {s['steam_out']:.0f} °C, {s['steam_out_kg_s']:.2f} кг/с · "
+        ax.set_title(f"{lab} ({s['n_cells'] / 1e3:.0f} тыс. ячеек)\nQ газа {s['Q_gas_MW']:.1f} МВт · Q SH {s['Q_sh_MW']:.2f} МВт · пар {s['steam_out']:.0f} °C, {s['steam_out_kg_s']:.2f} кг/с · "
                      f"газ вых. {s['T_out_patch']:.0f} °C · Δp {s['dp_Pa']:.0f} Па · через пучки "
                      + "/".join(f"{t[k]:.0f}" for k in ("EVAP", "SH1", "SH2", "SH3", "SH4")) + " %", fontsize=15)
         ax.set_aspect("equal"); ax.set_xlim(-1, 24); ax.set_ylim(3, 22); ax.set_xlabel("x, м"); ax.set_ylabel("z, м")
