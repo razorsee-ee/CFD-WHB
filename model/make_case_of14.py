@@ -34,6 +34,8 @@ ap.add_argument("--bundle_R", type=float, default=0.0,
                 help="thermal resistance of tube deposits in the bundles, m2K/W")
 ap.add_argument("--dust_frac", type=float, default=0.4,
                 help="share of the 50 t/h of ash that passes the first hopper into the bundles")
+ap.add_argument("--dust_um", type=float, default=20.0,
+                help="mean dust particle size for the dust radiation, um (assumption 20)")
 ap.add_argument("--hopper_fill", type=float, default=0.10, help="ash fill of the hoppers, volume fraction")
 ap.add_argument("--hopper2_fill", type=float, default=None, help="ash fill of the right hopper (default = hopper_fill)")
 ap.add_argument("--skirts", default="",
@@ -171,7 +173,7 @@ else:                           # mixture at ~650 C (CoolProp + Wilke, docs/audi
 
 # Dust passing through the bundles: share of 50 t/h (user), particles ~20 um (assumption)
 DUST_KG_H = a.dust_frac * 50000
-D_DUST = 20e-6
+D_DUST = a.dust_um * 1e-6
 RHO_DUST = 2500.0
 CP_DUST = 850.0
 CP = CP_GAS + DUST_KG_H / 3600 / MDOT * CP_DUST     # heat capacity of gas + dust per kg of gas
@@ -1215,7 +1217,7 @@ runApplication reconstructPar -latestTime
 
 (case / "case_info.txt").write_text(
     f"MDOT {MDOT}\nCP {CP}\nT_IN {T_IN}\nP_ABS {P_ABS}\nM_GAS {M_GAS}\nwall_R {a.wall_R}\n"
-    f"bundle_fac {a.bundle_fac}\nbundle_R {a.bundle_R}\ndust_frac {a.dust_frac}\n"
+    f"bundle_fac {a.bundle_fac}\nbundle_R {a.bundle_R}\ndust_frac {a.dust_frac}\ndust_um {a.dust_um}\n"
     f"hopper_fill {a.hopper_fill}\nabsorb {a.absorb}\nduct_R {DUCT_R}\nscenario {a.scenario}\n"
     f"RES {a.res}\nNY {a.ny}\nbundle_nx {a.bundle_nx}\ncorner {0 if a.no_corner else g.CORNER}\nrefine {a.refine or '-'}:{a.refine_levels}\nZ_ASH {Z_ASH}\n"
     f"steam_kg_s {a.steam_kg_s}\nspray_kg_s {a.spray_kg_s}\nspray_h {a.spray_h}\nspray_ctrl {a.spray_ctrl or '-'}\n"
