@@ -10,6 +10,10 @@ cuts
         z60 { type cutPlane; point (0 0 60.0); normal (0 0 1); interpolate true; }
         y55 { type cutPlane; point (0 5.4 0); normal (0 1 0); interpolate true; }
         z57 { type cutPlane; point (0 0 57.3); normal (0 0 1); interpolate true; }
+        z50 { type cutPlane; point (0 0 50.0); normal (0 0 1); interpolate true; }
+        z47 { type cutPlane; point (0 0 47.5); normal (0 0 1); interpolate true; }
+        yc1 { type cutPlane; point (0 0 0); normal (0 1 0); interpolate true; }
+        yc2 { type cutPlane; point (0 6.509 0); normal (0 1 0); interpolate true; }
         x0  { type cutPlane; point (0 0 0); normal (1 0 0); interpolate true; }
         outlet { type patch; patches (outlet); interpolate false; }
     }
