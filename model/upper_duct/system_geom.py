@@ -25,10 +25,7 @@ Z_F1 = 57.453 - 0.300             # furnace roof, gas side (flat; the real roof 
 IN1_Z0, IN2_Z0 = g["IN_Z0"], Z_ROOF - 3.485   # inlet floors: cyclone 1 (4.1 m), cyclone 2 (section C-C)
 EXT = 0.8                          # inlet walls extended into the furnace so the union overlaps
 
-def inlet_poly(ext):
-    p_out = np.array(sp["P_out"]) + ext * d
-    p_in = np.array(sp["P_in"]) + ext * d_in
-    return [uv(0, 0), list(p_out), list(p_in), uv(U_E, V_E), uv(0, V_E)]
+inlet_poly = sp["inlet_poly"]     # walls cut where they meet the furnace circle, + ext into the furnace
 
 # cyclone 1 without its own inlet and outlet box (they differ between the cyclones)
 core = g["body"] + g["pipe"] - g["vf"]
@@ -45,24 +42,19 @@ def mirror_m(man):
     return man.translate((-F[0], -F[1], 0)).mirror(tuple(nrm)).translate((F[0], F[1], 0))
 cyc2 = mirror_m(cyc2_local)
 
-# outlet boxes and merge chamber (plan from system_plan.py)
-vf1 = np.array(g["VF_OFF"]); vf2 = mirror(vf1)
-v = (vf2 - vf1) / np.linalg.norm(vf2 - vf1)
-od2 = np.array([-v[1], v[0]]); od2 = -od2 if od2 @ (F - vf2) > 0 else od2
-on2 = np.array([-od2[1], od2[0]])
-OZ0, OZ1 = g["OUT_Z0"], g["OUT_Z1"]
-HW = g["OUT_W"] / 2
-od, on, c0 = g["od"], g["on"], g["c"]
-L1 = 4.6
-box1 = prism([list(c0 + s * od + t * on) for s, t in [(0, -HW), (L1, -HW), (L1, HW), (0, HW)]], OZ0, OZ1)
-sh2 = -on2 * g["OUT_SHIFT"]
-box2 = prism([list(vf2 + sh2 + s * od2 + t * on2) for s, t in [(0, -HW), (3.4, -HW), (3.4, HW), (0, HW)]], OZ0, OZ1)
+# outlet ducts and merge chamber (plan polygons from system_plan.py)
+vf1, vf2, v, od2, on2 = g["VF_OFF"], sp["vf2"], sp["v"], sp["od2"], sp["on2"]
+vf1 = np.array(vf1)
+OZ0, OZ1 = g["OUT_Z0"], g["OUT_Z1"]          # lined stubs (window 58.1..61.9)
+CZ0, CZ1 = 57.7 + 0.3, 62.3 - 0.3            # membrane ducts and chamber, gas side
+def pr(pts, z0, z1): return prism([list(p) for p in pts], z0, z1)
+box1 = pr(sp["box1"], OZ0, OZ1) + pr(sp["branch1"], CZ0, CZ1)
+box2 = pr(sp["box2"], OZ0, OZ1) + pr(sp["box2w"], CZ0, CZ1)
 
 # merge chamber + inclined duct: a 2D profile in the vertical plane along od2 (s, z), extruded across 4.666
-CH_S0, CH_TOP_END = 2.6, 7.0       # chamber start / top bend, along od2 from the cyclone-2 outlet axis
-CZ0, CZ1 = 57.7 + 0.3, 62.3 - 0.3  # chamber gas floor / roof
+CH_S0, CH_TOP_END = sp["CH_S0"], sp["CH_TOP_END"]   # chamber start / top bend (6.0 m, side view), along od2
 ANG = math.radians(51.0)           # inclined duct (drawing ~51 deg; WHB model sketch 47)
-TN = 4.51                          # duct depth normal to its axis (as the WHB model inlet section)
+TN = 3.75                          # duct gas depth normal to its axis: WHB model 3.75 = 3D ~4.35 by metal - 2x0.3 lining
 Z_END_TOP = 44.84                  # WHB model inlet: upper wall at +44.84 (INLET_OUTER)
 t_ = math.tan(ANG)
 def z_top(s): return CZ1 - (s - CH_TOP_END) * t_
@@ -73,8 +65,8 @@ ax2 = np.array([math.cos(ANG), -math.sin(ANG)])   # duct axis in (s, z), going d
 nrm2 = np.array([math.sin(ANG), math.cos(ANG)])   # towards the upper wall
 p_end_top = np.array([s_end_top, Z_END_TOP]); p_end_bot = p_end_top - TN * nrm2
 prof = [(CH_S0, CZ0), (s_bot0, CZ0), tuple(p_end_bot), tuple(p_end_top), (CH_TOP_END, CZ1), (CH_S0, CZ1)]
-W2 = 4.666 / 2
-ccen = vf2 - 0.92 * v              # chamber centre line (plan)
+W2 = sp["CH_HW"]
+ccen = sp["ccen"]                  # chamber centre line (plan)
 loc = m3.Manifold.extrude(m3.CrossSection([prof]), 2 * W2).translate((0, 0, -W2))   # local (s, z, t)
 M = [[od2[0], 0.0, v[0], ccen[0]], [od2[1], 0.0, v[1], ccen[1]], [0.0, 1.0, 0.0, 0.0]]
 duct = loc.transform(M)
@@ -88,7 +80,6 @@ def tm(mn):
     gm = mn.to_mesh(); return trimesh.Trimesh(np.array(gm.vert_properties)[:, :3], np.array(gm.tri_verts))
 os.makedirs(OUT, exist_ok=True)
 G = tm(gas); G.export(os.path.join(OUT, "system_gas.stl"))
-end_c = ccen[0] * 0 + 0  # (for the summary below)
 pe = (p_end_top + p_end_bot) / 2
 print(f"system gas volume {G.volume:.0f} m3, watertight {G.is_watertight}, {len(G.faces)} faces")
 print(f"duct: lower wall leaves the chamber at s {s_bot0:.2f}; outlet section centre s {pe[0]:.2f}, z {pe[1]:.2f}; "

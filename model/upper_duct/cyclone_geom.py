@@ -18,14 +18,14 @@ Z_DIP0 = 41.745              # dipleg ID 1000 bottom
 LINING = 0.300               # refractory everywhere (user 11.12), incl. the ramp
 Z_ROOF_STEEL = 56.379
 Z_ROOF = Z_ROOF_STEEL - LINING
-VF_RI, VF_T = 1.075, 0.03    # vortex finder ID 2150 (EST: = outlet pipe 2848 - 2x350 lining), wall (EST)
+VF_RI, VF_T = 1.075, 0.35    # vortex finder ID 2150; wall 350 = lined pipe OD 2848 (roof opening 2870), EST, ask user
 VF_Z0 = 53.525
 VF_OFF = (-0.10, 0.215)      # EST from the plan sheet: ~0.24 m, mostly west
 Z_TOP = 61.900 + 0.613       # inner top of the outlet pipe
 OUT_Z0, OUT_Z1 = 58.100, 61.900   # side outlet window, 3800
 OUT_W = 2.148 - 2 * 0.350    # EST inner width (2148 outer, lining 350)
 OUT_L = 1.9                  # duct end from the pipe axis (EST reading of 1900)
-OUT_DIR = math.radians(130.8)  # 3D top view: box axis 45 deg off the cyclone-2 box (normal to the line between outlet axes), towards cyclone 2
+OUT_DIR = math.radians(135.0)  # detail L2: 135 deg; the 3D top view shows the stub at 45 deg to the line between outlet axes (audit 11.12)
 IN_Z0, IN_Z1 = 51.98, Z_ROOF  # EST inlet window height (detail L, stiffeners 52.646..55.646)
 IN_ANG = math.radians(25.47) # outer inlet wall direction on the plan (circle-fit check 11.12), tangent to the body
 IN_AX = math.radians(32.45)  # inlet axis; 5420 is measured from the cyclone axis along it to the flange face
@@ -65,7 +65,7 @@ body = cyl(R, R, Z_CYL0, Z_ROOF) + cyl(0.5, R, Z_CONE0, Z_CYL0) + cyl(0.5, 0.5, 
 inlet = prism([uv(0, 0), FL_OUT, FL_IN, uv(U_EDGE, V_EDGE), uv(0, V_EDGE)], IN_Z0, IN_Z1)
 pipe = cyl(VF_RI, VF_RI, Z_ROOF - 0.001, Z_TOP, VF_OFF)
 od = np.array([math.cos(OUT_DIR), math.sin(OUT_DIR)]); on = np.array([-od[1], od[0]])
-OUT_SHIFT = 0.35              # L2: duct centreline 350 off the pipe axis, one wall tangent to the pipe (check 11.12)
+OUT_SHIFT = 0.33              # L2: centreline ~350 off the pipe axis; 0.33 so the wall cuts the pipe cleanly (no 1 mm cusp)
 c = np.array(VF_OFF) + OUT_SHIFT * on   # towards 225 deg for OUT_DIR 135
 outd = prism([list(c + s * od + t * on) for s, t in
               [(0, -OUT_W / 2), (OUT_L, -OUT_W / 2), (OUT_L, OUT_W / 2), (0, OUT_W / 2)]], OUT_Z0, OUT_Z1)
