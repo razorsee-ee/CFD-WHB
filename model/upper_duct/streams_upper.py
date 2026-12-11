@@ -57,7 +57,9 @@ views = [("plan", lambda p: (-p[:, 1], p[:, 0]), "east, m", "north, m"),
          ("front", lambda p: (-p[:, 1], p[:, 2]), "east, m", "z, m")]
 for name, pr, xl, yl in views:
     fig, ax = plt.subplots(figsize=(12, 10), dpi=120)
-    E = mesh.vertices[edges]; ex, ey = pr(E.reshape(-1, 3)); ax.add_collection(LineCollection(np.stack([ex, ey], 1).reshape(-1, 2, 2), colors="0.6", lw=0.4))
+    from matplotlib.collections import PolyCollection
+    T = mesh.vertices[mesh.faces].reshape(-1, 3); tx, ty = pr(T)
+    ax.add_collection(PolyCollection(np.stack([tx, ty], 1).reshape(-1, 3, 2), facecolors=(0.5, 0.5, 0.5, 0.025), edgecolors="none"))
     for L in lines:
         x, y = pr(P[L]); seg = np.stack([np.stack([x[:-1], y[:-1]], 1), np.stack([x[1:], y[1:]], 1)], 1)
         lc = LineCollection(seg, cmap="turbo", norm=plt.Normalize(0, 60), lw=0.6); lc.set_array(0.5 * (sp_[L][:-1] + sp_[L][1:])); ax.add_collection(lc)
