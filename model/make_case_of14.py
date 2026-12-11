@@ -38,6 +38,13 @@ ap.add_argument("--dust_um", type=float, default=20.0,
                 help="mean dust particle size for the dust radiation, um (assumption 20)")
 ap.add_argument("--tc_x", default="10.66,12.97,16.08,17.65",
                 help="x of the DCS gas thermocouples before SH IIIb, IIIa, II, I (user sketch 09.12), m")
+ap.add_argument("--inlet_profile", default="",
+                help="CSV of the upstream (cyclones + duct) face at the end of the inclined duct: columns y_rel_west, "
+                     "depth_from_lower_wall, U_normal, Ux_whb, Uy, Uz, k, omega. Mapped by face-local coordinates "
+                     "(depth -> lower..upper wall, width: east = +y) onto the inlet patch, rescaled to the mass flow; "
+                     "U along the duct axis + in-plane components, eps = 0.09 k omega (timeVaryingMappedFixedValue)")
+ap.add_argument("--inlet_axis_deg", type=float, default=51.0,
+                help="slope of the upstream duct axis below horizontal, deg (for the in-plane components)")
 ap.add_argument("--tc_depth", type=float, default=1.6, help="thermocouple depth below the ceiling, m (mid-width)")
 ap.add_argument("--dcs_gas", default="", help="DCS gas T before SH IIIb, IIIa, II, I and mixed outlet, C (for the summary)")
 ap.add_argument("--dcs_q", default="", help="DCS stage heat SH I, II, IIIa, IIIb, MW (for the summary)")
@@ -859,8 +866,63 @@ boundaryField
 
 I = lambda s: "\n".join("        " + l for l in s.strip().splitlines())
 U0 = MDOT / (P_ABS * M_GAS / (8314 * T_IN)) / (g.SHAFT * g.W)   # ~ velocity in the vertical duct
+INLET_U = I(f"type flowRateInletVelocity;\nmassFlowRate {MDOT:.4g};\nvalue uniform (0 0 0);")
+INLET_K = I("type turbulentIntensityKineticEnergyInlet;\nintensity 0.05;\nvalue $internalField;")
+INLET_EPS = I("type turbulentMixingLengthDissipationRateInlet;\nmixingLength 0.3;\nvalue $internalField;")
+if a.inlet_profile:
+    # upstream face mapped by face-local coordinates (depth from the lower wall, width), rescaled to MDOT
+    import csv
+    import numpy as np
+    from scipy.interpolate import griddata
+    rows = list(csv.DictReader(open(a.inlet_profile, encoding="utf-8")))
+    col = lambda n: np.array([float(r[n]) for r in rows])
+    yw, dep = col("y_rel_west"), col("depth_from_lower_wall")
+    un, ux, uy, uz, kk, om = col("U_normal"), col("Ux_whb"), col("Uy"), col("Uz"), col("k"), col("omega")
+    th = math.radians(a.inlet_axis_deg)
+    nd_up = np.array([math.sin(th), math.cos(th)])          # upstream depth direction (x_whb, z), toward upper wall
+    ud = ux * nd_up[0] + uz * nd_up[1]
+    D = dep.max() if dep.max() > 0 else 1.0
+    pi, po = np.array(g.INLET_INNER), np.array(g.INLET_OUTER)
+    L = float(np.linalg.norm(po - pi)); tvec = (po - pi) / L
+    ax = np.array(g.BEND_INNER) - pi; ax = ax / np.linalg.norm(ax)
+    nd = np.array([-ax[1], ax[0]])
+    if nd @ tvec < 0:
+        nd = -nd
+    n_in = np.array([tvec[1], -tvec[0]])
+    if n_in @ ax < 0:
+        n_in = -n_in
+    S, Y = np.meshgrid(np.linspace(0, 1, 31), np.linspace(-g.W / 2, g.W / 2, 33), indexing="ij")
+    src = np.c_[-yw / (g.W / 2), dep / D]                   # east = +y in this model
+    tgt = np.c_[(Y / (g.W / 2)).ravel(), S.ravel()]
+    def interp(v):
+        out = griddata(src, v, tgt, method="linear")
+        bad = np.isnan(out)
+        out[bad] = griddata(src, v, tgt[bad], method="nearest")
+        return out
+    Un, Uy_, Ud, K, OM = (interp(v) for v in (un, -uy, ud, kk, om))
+    U2 = Un[:, None] * ax[None, :] + Ud[:, None] * nd[None, :]       # (x, z)
+    rho_in = P_ABS * M_GAS / (8314 * T_IN)
+    fac = MDOT / (float(np.mean(U2 @ n_in)) * L * g.W * rho_in)
+    U2 = U2 * fac; Uy_ = Uy_ * fac; K = K * fac ** 2; OM = OM * fac
+    EPS = 0.09 * K * OM
+    PX, PZ = pi[0] + S.ravel() * (po[0] - pi[0]), pi[1] + S.ravel() * (po[1] - pi[1])
+    bd = case / "constant/boundaryData/inlet"
+    (bd / "0").mkdir(parents=True, exist_ok=True)
+    npts = len(PX)
+    lst = lambda items: f"{npts}\n(\n" + "\n".join(items) + "\n)\n"
+    (bd / "points").write_text(lst(f"({x:.5f} {y:.5f} {z:.5f})" for x, y, z in zip(PX, Y.ravel(), PZ)))
+    (bd / "0/U").write_text(lst(f"({u[0]:.4f} {v:.4f} {u[1]:.4f})" for u, v in zip(U2, Uy_)))
+    (bd / "0/k").write_text(lst(f"{v:.5g}" for v in K))
+    (bd / "0/epsilon").write_text(lst(f"{v:.5g}" for v in EPS))
+    INLET_U = I("type timeVaryingMappedFixedValue;\noffset (0 0 0);\nsetAverage off;\nvalue uniform (0 0 0);")
+    INLET_K = I("type timeVaryingMappedFixedValue;\noffset 0;\nsetAverage off;\nvalue $internalField;")
+    INLET_EPS = INLET_K
+    _un = U2 @ n_in
+    print(f"inlet profile: {len(rows)} source faces -> {npts} points, scale {fac:.3f}, U_n mean {_un.mean():.2f} "
+          f"min {_un.min():.2f} max {_un.max():.2f} m/s, CoV {_un.std() / _un.mean() * 100:.0f} %")
 field("U", "volVectorField", "[0 1 -1 0 0 0 0]", "uniform (0 0 0)",
-      I(f"type flowRateInletVelocity;\nmassFlowRate {MDOT:.4g};\nvalue uniform (0 0 0);"),
+      INLET_U,
+
       I("type inletOutlet;\ninletValue uniform (0 0 0);\nvalue uniform (0 0 0);"),
       I("type noSlip;"))
 field("p", "volScalarField", "[1 -1 -2 0 0 0 0]", f"uniform {P_ABS}",
@@ -886,11 +948,11 @@ field("T", "volScalarField", "[0 0 0 1 0 0 0]", f"uniform {T_IN - 100:.2f}",
 k0 = 1.5 * (0.05 * U0) ** 2
 eps0 = 0.09 ** 0.75 * k0 ** 1.5 / 0.3
 field("k", "volScalarField", "[0 2 -2 0 0 0 0]", f"uniform {k0:.4g}",
-      I("type turbulentIntensityKineticEnergyInlet;\nintensity 0.05;\nvalue $internalField;"),
+      INLET_K,
       I("type inletOutlet;\ninletValue $internalField;\nvalue $internalField;"),
       I("type kqRWallFunction;\nvalue $internalField;"))
 field("epsilon", "volScalarField", "[0 2 -3 0 0 0 0]", f"uniform {eps0:.4g}",
-      I("type turbulentMixingLengthDissipationRateInlet;\nmixingLength 0.3;\nvalue $internalField;"),
+      INLET_EPS,
       I("type inletOutlet;\ninletValue $internalField;\nvalue $internalField;"),
       I("type epsilonWallFunction;\nvalue $internalField;"))
 field("nut", "volScalarField", "[0 2 -1 0 0 0 0]", "uniform 0",
@@ -1226,7 +1288,7 @@ runApplication reconstructPar -latestTime
     f"MDOT {MDOT}\nCP {CP}\nT_IN {T_IN}\nP_ABS {P_ABS}\nM_GAS {M_GAS}\nwall_R {a.wall_R}\n"
     f"bundle_fac {a.bundle_fac}\nbundle_R {a.bundle_R}\ndust_frac {a.dust_frac}\ndust_um {a.dust_um}\n"
     f"hopper_fill {a.hopper_fill}\nabsorb {a.absorb}\nduct_R {DUCT_R}\nscenario {a.scenario}\n"
-    f"RES {a.res}\nNY {a.ny}\nbundle_nx {a.bundle_nx}\ncorner {0 if a.no_corner else g.CORNER}\nrefine {a.refine or '-'}:{a.refine_levels}\nZ_ASH {Z_ASH}\n"
+    f"inlet_profile {a.inlet_profile or '-'}\nRES {a.res}\nNY {a.ny}\nbundle_nx {a.bundle_nx}\ncorner {0 if a.no_corner else g.CORNER}\nrefine {a.refine or '-'}:{a.refine_levels}\nZ_ASH {Z_ASH}\n"
     f"steam_kg_s {a.steam_kg_s}\nspray_kg_s {a.spray_kg_s}\nspray_h {a.spray_h}\nspray_ctrl {a.spray_ctrl or '-'}\n"
     f"spray_split {'0,0,1' if a.legacy_props else a.spray_split}\nlegacy_props {int(a.legacy_props)}\n"
     f"bundle_dp_fac {a.bundle_dp_fac}\n"
