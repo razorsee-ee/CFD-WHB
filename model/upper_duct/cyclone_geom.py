@@ -61,15 +61,22 @@ outd = prism([list(c + s * od + t * on) for s, t in
               [(0, -OUT_W / 2), (OUT_L, -OUT_W / 2), (OUT_L, OUT_W / 2), (0, OUT_W / 2)]], OUT_Z0, OUT_Z1)
 vf = cyl(VF_RI + VF_T, VF_RI + VF_T, VF_Z0, Z_ROOF + 0.001, VF_OFF) - cyl(VF_RI, VF_RI, VF_Z0 - 0.01, Z_ROOF + 0.01, VF_OFF)
 
-# ramp: section E-E (across the inlet, deep side at the outer wall: EST) extruded along the inlet,
-# from the flange back by RAMP_L, cut by the body circle
-sec = [(a, IN_Z1 - dep) for a, dep in RAMP] + [(RAMP[-1][0], IN_Z1 + 0.05), (0.0, IN_Z1 + 0.05)]
-ramp_local = m3.Manifold.extrude(m3.CrossSection([sec]), RAMP_L)   # (a, z) plane extruded along local +z
-# local axes: X=a (across, nin), Y=z, Z=u (along d). Map to world with a 4x3 matrix.
-M = [[nin[0], 0.0, d[0], T[0] + (IN_L - RAMP_L) * d[0]],
-     [nin[1], 0.0, d[1], T[1] + (IN_L - RAMP_L) * d[1]],
-     [0.0, 1.0, 0.0, 0.0]]
-ramp = ramp_local.transform(M) ^ inlet
+# ramp: oblique truncated pyramid hanging from the inlet ceiling (user 11.12). Base on the ceiling:
+# 2073 across x 3711 along the inlet (from the flange back). Flat bottom 554 below the ceiling, shifted across
+# as in section E-E (insets 0.271 / 0.840 incl. the 318 step). Along the inlet the bottom insets are not on the
+# sheets: EST RAMP_END_IN at each end. Deep side (41 deg) at the outer wall: EST. Cut by the duct and the body.
+RAMP_W, RAMP_D = 2.073, 0.554
+RAMP_IN_A = (0.271, 2.073 - 1.233)     # across: outer-wall side, sharp-edge side
+RAMP_END_IN = (0.55, 0.55)             # along: flange end, cyclone end (EST)
+u0 = IN_L - RAMP_L
+def P(a, u, z):
+    q = T + u * d + a * nin
+    return (float(q[0]), float(q[1]), z)
+zc = IN_Z1 + 0.05
+pts = [P(a, u, zc) for a in (0, RAMP_W) for u in (u0, IN_L)]
+pts += [P(a, u, IN_Z1 - RAMP_D) for a in (RAMP_IN_A[0], RAMP_W - RAMP_IN_A[1])
+        for u in (u0 + RAMP_END_IN[1], IN_L - RAMP_END_IN[0])]
+ramp = m3.Manifold.hull_points(pts) ^ inlet
 ramp = ramp - cyl(R, R, IN_Z0 - 1, IN_Z1 + 1)
 
 gas = body + inlet + pipe + outd - vf - ramp
