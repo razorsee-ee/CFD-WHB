@@ -1,0 +1,6 @@
+Q 121.0 m3/s per cyclone, v_in 20.6 m/s, v_x (axial in VF) 33.3 m/s, A_R 209 m2
+solids     0 t/h total  c0 0.00 kg/kg  v_wall  25.7  f 0.0050  v_theta(Rx)  51.1 m/s  swirl v_theta/v_x 1.53
+solids   250 t/h total  c0 0.78 kg/kg  v_wall  19.4  f 0.0182  v_theta(Rx)  30.8 m/s  swirl v_theta/v_x 0.93
+solids   500 t/h total  c0 1.56 kg/kg  v_wall  17.8  f 0.0237  v_theta(Rx)  26.6 m/s  swirl v_theta/v_x 0.80
+solids  1000 t/h total  c0 3.11 kg/kg  v_wall  16.5  f 0.0315  v_theta(Rx)  22.8 m/s  swirl v_theta/v_x 0.68
+solids  1500 t/h total  c0 4.67 kg/kg  v_wall  16.0  f 0.0374  v_theta(Rx)  20.8 m/s  swirl v_theta/v_x 0.62
