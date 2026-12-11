@@ -152,4 +152,5 @@ boundaryField
 }
 X
 } > $C/0/nut
+cp "$(dirname "$0")/make_case_cuts.dict" $C/system/cuts   # foamPostProcess -solver incompressibleFluid -dict system/cuts -latestTime
 echo "case $C ready (cell $D m)"

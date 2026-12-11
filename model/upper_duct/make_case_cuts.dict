@@ -1,0 +1,16 @@
+FoamFile { format ascii; class dictionary; object cuts; }
+cuts
+{
+    type surfaces; libs ("libsampling.so"); writeControl writeTime;
+    surfaceFormat raw; interpolationScheme cellPoint; fields (U p);
+    surfaces
+    {
+        z55 { type cutPlane; point (0 0 55.0); normal (0 0 1); interpolate true; }
+        z53 { type cutPlane; point (0 0 53.0); normal (0 0 1); interpolate true; }
+        z60 { type cutPlane; point (0 0 60.0); normal (0 0 1); interpolate true; }
+        y55 { type cutPlane; point (0 5.4 0); normal (0 1 0); interpolate true; }
+        z57 { type cutPlane; point (0 0 57.3); normal (0 0 1); interpolate true; }
+        x0  { type cutPlane; point (0 0 0); normal (1 0 0); interpolate true; }
+        outlet { type patch; patches (outlet); interpolate false; }
+    }
+}
