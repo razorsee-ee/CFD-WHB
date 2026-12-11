@@ -1,0 +1,60 @@
+MDOT 86.40568460560812
+CP 1384.8405695598474
+T_IN 1026.15
+P_ABS 111800
+M_GAS 28.505
+wall_R 0.082
+bundle_fac 1.0
+bundle_R 0.06
+dust_frac 0.7
+dust_um 20.0
+hopper_fill 0.1
+absorb 1.562
+duct_R 0.065
+scenario A
+inlet_profile /root/run/whb_inlet_profile.csv
+RES 0.3
+NY 8
+bundle_nx 8
+corner 0.95
+refine 10.0,12.4,20.6,13.9:2
+Z_ASH 4.411515
+steam_kg_s 13.96
+spray_kg_s 0.443
+spray_h 1087.0
+spray_ctrl -
+spray_split 0.113,0.452,0.435
+legacy_props 0
+bundle_dp_fac 1.25
+skirts -
+vane -
+vane_low -
+vane_thick 0.0
+cut_inserts 1
+floor 10.26:17.175,19.382:21
+hopper2_fill 0.1
+extra_water_t_h 4.1
+extra_air_nm3_h 10000.0
+extra_n2_nm3_h 2000.0
+X_O2 0.03180864431531702
+X_H2O 0.1736165168475647
+probes before_SH1_top,before_SH1_mid,before_SH1_low,before_SH2_top,before_SH2_mid,before_SH2_low,before_SH3_top,before_SH3_mid,before_SH3_low,before_SH4_top,before_SH4_mid,before_SH4_low,after_SH4_top,after_SH4_mid,after_SH4_low,tc_SH1,tc_SH2,tc_SH3,tc_SH4,outlet_mid,shaftwall_22,shaftmid_22,shaftwall_26,shaftmid_26,shaftwall_30,shaftmid_30
+dcs_gas 711.6,684.5,661.4,634.1,622
+dcs_q 2.03,2.12,2.11,1.27
+tc_x 10.66,12.97,16.08,17.65
+tc_depth 1.6
+Ta_EVAP 523.15
+Av_EVAP 17.832105750415547
+Ta_SH1 685.15
+Av_SH1 18.106445838883452
+Ta_SH2 641.75
+Av_SH2 18.106445838883452
+Ta_SH3 597.75
+Av_SH3 18.10644583888341
+Ta_SH4 547.95
+Av_SH4 18.10644583888341
+htc_EVAP 0:13.064 0.25:13.266 0.5:13.461 1:13.723 1.5:13.908 2:14.053 3:14.273 4:14.439 5:14.571 6:14.68 7:14.773 8:14.854 10:14.987 12:15.094 15:15.223 20:15.382 30:15.59
+htc_SH1 0:12.63 0.25:12.874 0.5:13.099 1:13.392 1.5:13.596 2:13.752 3:13.986 4:14.158 5:14.293 6:14.403 7:14.496 8:14.576 10:14.707 12:14.811 15:14.934 20:15.084 30:15.277
+htc_SH2 0:12.439 0.25:12.718 0.5:12.968 1:13.292 1.5:13.513 2:13.682 3:13.933 4:14.116 5:14.259 6:14.376 7:14.473 8:14.556 10:14.693 12:14.8 15:14.927 20:15.082 30:15.279
+htc_SH3 0:12.233 0.25:12.554 0.5:12.832 1:13.188 1.5:13.429 2:13.612 3:13.881 4:14.076 5:14.227 6:14.349 7:14.452 8:14.539 10:14.68 12:14.792 15:14.923 20:15.081 30:15.281
+htc_SH4 0:12.008 0.25:12.377 0.5:12.688 1:13.08 1.5:13.343 2:13.541 3:13.829 4:14.037 5:14.196 6:14.325 7:14.432 8:14.522 10:14.669 12:14.785 15:14.919 20:15.081 30:15.285

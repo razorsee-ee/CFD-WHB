@@ -1,4 +1,5 @@
 """Large stacked longitudinal sections (|U|, T) of several runs on one colour scale."""
+import os
 import sys, re, json
 from pathlib import Path
 import numpy as np, matplotlib; matplotlib.use("Agg")
@@ -8,7 +9,7 @@ Zh = g.Z_HOP
 INS = {"none": [], "part": [((15.3, 15.3), (Zh, 4.4))],
        "floor": [((10.26, 17.175), (Zh, Zh)), ((19.382, 21), (Zh, Zh))]}
 # python model/compare_long.py <out_dir> <tag> "<case dir under ~/run>|<label>|<none|part|floor>" ...
-TAG, SUP = sys.argv[2], "Уставки впрысков 275/320 °C"
+TAG, SUP = sys.argv[2], os.environ.get("SUP", "Уставки впрысков 275/320 °C")
 cases = [(d, lab, INS[i]) for d, lab, i in (c.split("|") for c in sys.argv[3:])] or [
     ("c2_s275_3", "Без вставок", INS["none"]),
     ("c2_s275_part_3", "Сплошная перегородка x 15.3 до низа бункера", INS["part"]),

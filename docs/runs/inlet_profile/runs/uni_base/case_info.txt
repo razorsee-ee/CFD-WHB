@@ -1,0 +1,60 @@
+MDOT 86.40568460560812
+CP 1384.8405695598474
+T_IN 1026.15
+P_ABS 111800
+M_GAS 28.505
+wall_R 0.082
+bundle_fac 1.0
+bundle_R 0.06
+dust_frac 0.7
+dust_um 20.0
+hopper_fill 0.1
+absorb 1.562
+duct_R 0.065
+scenario A
+inlet_profile -
+RES 0.3
+NY 8
+bundle_nx 8
+corner 0.95
+refine -:2
+Z_ASH 4.411515
+steam_kg_s 13.96
+spray_kg_s 0.443
+spray_h 1087.0
+spray_ctrl -
+spray_split 0.113,0.452,0.435
+legacy_props 0
+bundle_dp_fac 1.25
+skirts -
+vane -
+vane_low -
+vane_thick 0.0
+cut_inserts 0
+floor -
+hopper2_fill 0.1
+extra_water_t_h 4.1
+extra_air_nm3_h 10000.0
+extra_n2_nm3_h 2000.0
+X_O2 0.03180864431531702
+X_H2O 0.1736165168475647
+probes before_SH1_top,before_SH1_mid,before_SH1_low,before_SH2_top,before_SH2_mid,before_SH2_low,before_SH3_top,before_SH3_mid,before_SH3_low,before_SH4_top,before_SH4_mid,before_SH4_low,after_SH4_top,after_SH4_mid,after_SH4_low,tc_SH1,tc_SH2,tc_SH3,tc_SH4,outlet_mid,shaftwall_22,shaftmid_22,shaftwall_26,shaftmid_26,shaftwall_30,shaftmid_30
+dcs_gas 711.6,684.5,661.4,634.1,622
+dcs_q 2.03,2.12,2.11,1.27
+tc_x 10.66,12.97,16.08,17.65
+tc_depth 1.6
+Ta_EVAP 523.15
+Av_EVAP 17.832105750415547
+Ta_SH1 677.15
+Av_SH1 18.106445838883452
+Ta_SH2 635.25
+Av_SH2 18.106445838883452
+Ta_SH3 593.75
+Av_SH3 18.10644583888341
+Ta_SH4 546.75
+Av_SH4 18.10644583888341
+htc_EVAP 0:13.064 0.25:13.266 0.5:13.461 1:13.723 1.5:13.908 2:14.053 3:14.273 4:14.439 5:14.571 6:14.68 7:14.773 8:14.854 10:14.987 12:15.094 15:15.223 20:15.382 30:15.59
+htc_SH1 0:12.627 0.25:12.871 0.5:13.096 1:13.391 1.5:13.594 2:13.751 3:13.984 4:14.157 5:14.292 6:14.402 7:14.495 8:14.575 10:14.706 12:14.81 15:14.933 20:15.083 30:15.277
+htc_SH2 0:12.436 0.25:12.716 0.5:12.966 1:13.29 1.5:13.512 2:13.681 3:13.932 4:14.115 5:14.258 6:14.375 7:14.472 8:14.556 10:14.692 12:14.8 15:14.927 20:15.081 30:15.278
+htc_SH3 0:12.231 0.25:12.552 0.5:12.83 1:13.187 1.5:13.428 2:13.611 3:13.88 4:14.075 5:14.227 6:14.349 7:14.451 8:14.538 10:14.68 12:14.792 15:14.923 20:15.081 30:15.281
+htc_SH4 0:12.007 0.25:12.376 0.5:12.687 1:13.08 1.5:13.343 2:13.541 3:13.829 4:14.036 5:14.196 6:14.325 7:14.432 8:14.522 10:14.669 12:14.785 15:14.919 20:15.081 30:15.285
