@@ -31,6 +31,8 @@ geometry
     inlet  { type triSurface; file "inlet.stl"; }
     outlet { type triSurface; file "outlet.stl"; }
     walls  { type triSurface; file "walls.stl"; }
+    vfz1   { type cylinder; point1 (-0.10 0.215 53.2); point2 (-0.10 0.215 56.3); radius 1.6; }
+    vfz2   { type cylinder; point1 (-0.10 6.294 53.2); point2 (-0.10 6.294 56.3); radius 1.6; }
 };
 castellatedMeshControls
 {
@@ -44,7 +46,11 @@ castellatedMeshControls
         walls  { level (1 1); patchInfo { type wall; } }
     }
     resolveFeatureAngle 30;
-    refinementRegions {}
+    refinementRegions   // vortex finders: thin wall -> 0.075 m cells around it
+    {
+        vfz1 { mode inside; level 2; }
+        vfz2 { mode inside; level 2; }
+    }
     insidePoint (9.1501 3.2501 50.001);
     allowFreeStandingZoneFaces true;
 }

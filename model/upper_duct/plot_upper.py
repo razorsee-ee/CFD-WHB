@@ -34,21 +34,21 @@ for n, ttl in [("z55", "z = 55.0 (cyclone top, inlets)"), ("z53", "z = 53.0 (bel
     fig.savefig(os.path.join(out, f"plan_{n}.png"), bbox_inches="tight"); plt.close(fig)
     if n == "z53":   # tangential velocity profiles of both cyclones
         fig, ax = plt.subplots(figsize=(6, 4), dpi=130)
-        for c, lab in [(C1, "cyclone 1"), (C2, "cyclone 2")]:
+        for c, lab in [(C1, "HC (cyclone 1, east)"), (C2, "RC (cyclone 2, west)")]:
             r = P[:, :2] - c; R = np.hypot(*r.T); m = R < 2.5
             vt = (r[:, 0] * U[:, 1] - r[:, 1] * U[:, 0]) / np.maximum(R, 1e-6)
             bins = np.linspace(0, 2.5, 21); idx = np.digitize(R[m], bins)
             prof = [np.mean(vt[m][idx == i]) if np.any(idx == i) else np.nan for i in range(1, len(bins))]
             ax.plot(0.5 * (bins[1:] + bins[:-1]), prof, "o-", label=lab)
-            near = m & (np.abs(R - 1.075) < 0.15); lines.append(f"{lab}: v_theta at r 1.075 (z 53) = {vt[near].mean():+.1f} m/s (+ = counter-clockwise from above)")
-        ax.axvline(1.075, color="gray", ls=":"); ax.set_xlabel("r from cyclone axis, m"); ax.set_ylabel("v_theta, m/s (+ CCW from above)")
+            near = m & (np.abs(R - 1.1) < 0.15); lines.append(f"{lab}: v_theta at r 1.1 (z 53) = {vt[near].mean():+.1f} m/s (+ = counter-clockwise from above)")
+        ax.axvline(1.1, color="gray", ls=":"); ax.set_xlabel("r from cyclone axis, m"); ax.set_ylabel("v_theta, m/s (+ CCW from above)")
         ax.legend(); ax.grid(alpha=0.3); ax.set_title("Tangential velocity, z = 53.0 (clean gas)")
         fig.savefig(os.path.join(out, "vtheta_z53.png"), bbox_inches="tight"); plt.close(fig)
 # flow split through the outlet pipes (z 57.3)
 P, U, p = load("z57"); t = tri(P[:, 0], P[:, 1], 0.6)
 A, uz, xc, yc = tri_area_avg(t, P[:, 0], P[:, 1], U[:, 2])
 q = [np.sum((A * uz)[np.hypot(xc - c[0], yc - c[1]) < 1.2]) for c in (VF1, VF2)]
-lines.append(f"outlet pipes z 57.3: cyclone 1 {q[0]:.1f} m3/s, cyclone 2 {q[1]:.1f} m3/s ({q[0] / sum(q) * 100:.0f} / {q[1] / sum(q) * 100:.0f} %)")
+lines.append(f"outlet pipes z 57.3: HC {q[0]:.1f} m3/s, RC {q[1]:.1f} m3/s ({q[0] / sum(q) * 100:.0f} / {q[1] / sum(q) * 100:.0f} %)")
 # vertical section along the duct (y = 5.4), x horizontal
 P, U, p = load("y55"); sp = np.linalg.norm(U, axis=1); t = tri(-P[:, 0], P[:, 2], 0.6)
 fig, ax = plt.subplots(figsize=(11, 7), dpi=130)

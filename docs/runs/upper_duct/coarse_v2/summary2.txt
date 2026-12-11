@@ -1,0 +1,11 @@
+furnace z 47.5: mean static p 1427 Pa
+HC z 50.0: p at axis 230 Pa, near wall 1194 Pa, max |v_theta| 49 m/s, max U_z up 32 / down -12 m/s
+HC z 53.0: p at axis -522 Pa, near wall 1199 Pa, max |v_theta| 60 m/s, max U_z up 62 / down -9 m/s
+HC z 55.0: p at axis -407 Pa, near wall 1204 Pa, max |v_theta| 61 m/s, max U_z up 51 / down -17 m/s
+HC outlet pipe z 57.3: mean p 72 Pa, mean U_z 29.8 m/s, max |v_theta| 46 m/s, reverse (down) flow 0 % of points
+RC z 50.0: p at axis 193 Pa, near wall 1164 Pa, max |v_theta| 50 m/s, max U_z up 31 / down -12 m/s
+RC z 53.0: p at axis -396 Pa, near wall 1171 Pa, max |v_theta| 60 m/s, max U_z up 58 / down -11 m/s
+RC z 55.0: p at axis -225 Pa, near wall 1178 Pa, max |v_theta| 55 m/s, max U_z up 37 / down -18 m/s
+RC outlet pipe z 57.3: mean p 88 Pa, mean U_z 27.2 m/s, max |v_theta| 43 m/s, reverse (down) flow 0 % of points
+merge chamber z 60 (x < -3): mean p -27 Pa
+WHB inlet section: mean static p -0 Pa

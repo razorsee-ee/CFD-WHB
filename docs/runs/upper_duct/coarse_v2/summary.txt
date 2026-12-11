@@ -1,0 +1,5 @@
+HC (cyclone 1, east): v_theta at r 1.1 (z 53) = -52.3 m/s (+ = counter-clockwise from above)
+RC (cyclone 2, west): v_theta at r 1.1 (z 53) = +51.3 m/s (+ = counter-clockwise from above)
+outlet pipes z 57.3: HC 112.8 m3/s, RC 102.9 m3/s (52 / 48 %)
+WHB inlet section: mean normal U 13.8 m/s, max 22.2, min 4.6, CoV 34 %, rms in-plane (swirl/cross) 3.8 m/s
+static p furnace cut vs outlet total p: 1429 Pa (rho 0.366), last 200 it spread 16 Pa
