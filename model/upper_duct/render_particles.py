@@ -56,7 +56,7 @@ for key in sorted([k for k in S.files if k.startswith("P_")], key=lambda k: floa
 if jet is not None:
     jc = np.array(jet.center)
     seeds = pv.PolyData(jc + np.random.default_rng(0).normal(0, 0.03, (80, 3)))
-    st = vol.streamlines_from_source(seeds, vectors="U", max_length=120.0, integration_direction="forward", max_steps=20000, initial_step_length=0.05)
+    st = vol.streamlines_from_source(seeds, vectors="U", max_length=2000.0, integration_direction="forward", max_steps=400000, initial_step_length=0.05, terminal_speed=1e-3)
     for vn, cp in VIEWS + [("jet_close", cam(20, 15, 8, jc + np.array([-1.2, 0, 1.0])))]:
         p = P(); p.add_mesh(st.tube(radius=0.03), scalars="speed", cmap="turbo", clim=(0, 60), scalar_bar_args=dict(title="|U|, m/s", fmt="%.0f", **SB))
         p.add_mesh(jet, color="red")
@@ -71,7 +71,7 @@ F = np.array([9.15, 3.2545]); pts = []
 for r in np.linspace(0, 3.0, 6):
     n = max(1, int(round(2 * math.pi * r / 0.6)))
     for a in np.linspace(0, 2 * math.pi, n, endpoint=False): pts.append([F[0] + r * math.cos(a), F[1] + r * math.sin(a), 48.5])
-st2 = vol.streamlines_from_source(pv.PolyData(np.array(pts)), vectors="U", max_length=300.0, integration_direction="forward", max_steps=40000, initial_step_length=0.2)
+st2 = vol.streamlines_from_source(pv.PolyData(np.array(pts)), vectors="U", max_length=2000.0, integration_direction="forward", max_steps=400000, initial_step_length=0.1, terminal_speed=1e-3)
 for vn, cp in [("iso_SE", cam(315, 30, 55, (-2, 4, 52))), ("iso_SW", cam(135, 30, 55, (-2, 4, 52))), ("from_east", cam(270, 5, 55, (-2, 4, 52))), ("top", cam(0, 89.9, 60, (-2, 4, 52)))]:
     p = P(); p.add_mesh(st2.tube(radius=0.035), scalars="speed", cmap="turbo", clim=(0, 50), scalar_bar_args=dict(title="|U|, m/s", fmt="%.0f", **SB))
     if jet is not None: p.add_mesh(jet, color="red")
