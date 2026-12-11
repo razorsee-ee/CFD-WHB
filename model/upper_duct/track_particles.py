@@ -41,6 +41,9 @@ p_out = None
 grid_lo, grid_h = np.array([-20.5, -3.0, 41.5]), 0.25
 shape = tuple(np.ceil((np.array([13.0, 9.6, 63.0]) - grid_lo) / grid_h).astype(int))
 dens = np.zeros((len(SIZES),) + shape, np.float32)
+REC = int(os.environ.get("REC", 0))            # record trajectories of the first REC particles of each size
+rec_i = np.concatenate([np.arange(i * NPS, i * NPS + REC) for i in range(len(SIZES))]) if REC else np.array([], int)
+traj = []; snaps = {}; SNAP_T = [0.5, 1, 2, 4, 8, 15]
 t, k, t0 = 0.0, 0, time.time()
 while t < T_END and (state == 0).any():
     a = state == 0
@@ -83,6 +86,10 @@ while t < T_END and (state == 0).any():
         inside = (np.hypot(P[idx, 0] - AX[c, 0], P[idx, 1] - AX[c, 1]) < 2.5) & (P[idx, 2] < 56.0) & (cyc[idx] < 0)
         cyc[idx[inside]] = c
     t += DT; k += 1
+    if REC and k % 3 == 0:
+        traj.append(np.where((state[rec_i] == 0)[:, None], P[rec_i], np.nan).astype(np.float32))
+    for ts in SNAP_T:
+        if ts not in snaps and t >= ts: snaps[ts] = (P.copy(), state.copy())
     if t > 0.5 and k % int(SAMPLE / DT) == 0:
         al = np.where(state == 0)[0]; ij = ((P[al] - grid_lo) / grid_h).astype(int)
         good = np.all((ij >= 0) & (ij < np.array(shape)), axis=1)
@@ -90,6 +97,8 @@ while t < T_END and (state == 0).any():
         np.add.at(dens, (s_i, ij[good, 0], ij[good, 1], ij[good, 2]), 1.0)
     if k % 200 == 0:
         print(f"t {t:5.2f}  alive {np.sum(state == 0)}  captured {np.sum(state == 1)}  escaped {np.sum(state == 2)}  back {np.sum(state == 3)}  ({time.time() - t0:.0f} s)", flush=True)
+if REC: np.savez_compressed(os.path.join(out, "trajectories.npz"), traj=np.array(traj), d=d[rec_i], dt=3 * DT)
+np.savez_compressed(os.path.join(out, "snapshots.npz"), **{f"P_{ts:g}": v[0] for ts, v in snaps.items()}, **{f"S_{ts:g}": v[1] for ts, v in snaps.items()}, d=d)
 np.savez_compressed(os.path.join(out, "tracks_result.npz"), d=d, state=state, cyc=cyc, P=P, dens=dens, grid_lo=grid_lo, grid_h=grid_h, sizes=SIZES, t=t)
 lines = ["size_um, n, captured_%, escaped_%, fell_back_%, still_inside_%, escaped_HC_%, escaped_RC_%"]
 for s in SIZES:
