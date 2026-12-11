@@ -15,7 +15,9 @@ SEG = 160
 R = 2.5                      # body ID 5000
 Z_CONE0, Z_CYL0 = 49.545 - 7.464, 49.545   # 30 deg cone R 2.5 -> 0.5 over 7.464
 Z_DIP0 = 41.745              # dipleg ID 1000 bottom
-Z_ROOF = 56.379 - 0.200      # roof steel 56.379 minus lining 200 (EST)
+LINING = 0.300               # refractory everywhere (user 11.12), incl. the ramp
+Z_ROOF_STEEL = 56.379
+Z_ROOF = Z_ROOF_STEEL - LINING
 VF_RI, VF_T = 1.075, 0.03    # vortex finder ID 2150 (EST: = outlet pipe 2848 - 2x350 lining), wall (EST)
 VF_Z0 = 53.525
 VF_OFF = (-0.10, 0.215)      # EST from the plan sheet: ~0.24 m, mostly west
@@ -61,28 +63,29 @@ outd = prism([list(c + s * od + t * on) for s, t in
               [(0, -OUT_W / 2), (OUT_L, -OUT_W / 2), (OUT_L, OUT_W / 2), (0, OUT_W / 2)]], OUT_Z0, OUT_Z1)
 vf = cyl(VF_RI + VF_T, VF_RI + VF_T, VF_Z0, Z_ROOF + 0.001, VF_OFF) - cyl(VF_RI, VF_RI, VF_Z0 - 0.01, Z_ROOF + 0.01, VF_OFF)
 
-# ramp: oblique truncated pyramid hanging from the roof at the inner corner where the inlet meets the body
-# (user 11.12; roof plan sketch + section E-E). Base 2.073 across x RAMP_L along the inner inlet wall, its long
-# edge on the inner wall line (extended into the body), placed around the sharp edge: RAMP_S0..RAMP_S1 along
-# the wall from the edge (EST from the roof plan sketch). Flat bottom 0.554 below the roof, shifted across
-# as in E-E: inset 0.840 (27 deg) at the inner wall side, 0.271 (41 deg) at the outer side (EST: which side).
-# Along the wall the bottom insets are not dimensioned: EST 0.55 at each end. Clipped by the gas volume.
+# ramp: steel box hanging from the roof at the inner corner of the inlet/body junction (user 11.12),
+# section E-E: vertical skirts 318 (outer side) / 126 (inner side), then sloped faces (41 / 27 deg) to a flat
+# bottom 554 below the roof steel, bottom 0.271..1.233 across the 2.073 width. Placement from the roof plan:
+# long edges parallel to the outer inlet wall, far end 3711 from the cyclone axis, outer long edge 1812.5 from
+# the axis line; base length along ~2.0 m and bottom insets along 0.45 are EST (scaled from the sketch).
+# The steel shape is built first, then grown by the 300 mm lining (Minkowski with a sphere) and cut from the gas.
 RAMP_W, RAMP_D = 2.073, 0.554
-RAMP_S0, RAMP_S1 = -1.10, 0.95
-RAMP_IN_T = (0.840, 0.271)             # inner wall side, outer side
-RAMP_END_IN = 0.55
-a2 = IN_ANG + IN_TAPER
-d2 = np.array([math.cos(a2), math.sin(a2)])
-n2 = -np.array([-d2[1], d2[0]])        # from the inner wall towards the outer wall
-C = np.array(uv(U_EDGE, V_EDGE))
-def P(s_, t_, z):
-    q = C + s_ * d2 + t_ * n2
-    return (float(q[0]), float(q[1]), z)
-zc = IN_Z1 + 0.05
-pts = [P(s_, t_, zc) for s_ in (RAMP_S0, RAMP_S1) for t_ in (0, RAMP_W)]
-pts += [P(s_, t_, IN_Z1 - RAMP_D) for s_ in (RAMP_S0 + RAMP_END_IN, RAMP_S1 - RAMP_END_IN)
-        for t_ in (RAMP_IN_T[0], RAMP_W - RAMP_IN_T[1])]
-ramp = m3.Manifold.hull_points(pts) ^ (body + inlet)
+RAMP_FAR, RAMP_OUT, RAMP_LEN, RAMP_END_IN = 3.711, 1.8125, 2.0, 0.45
+SK_OUT, SK_IN = 0.318, 0.126
+A_OUT, A_IN = 0.271, 2.073 - 1.233     # bottom insets across from the outer / inner long edge
+tout = -nin                            # across, towards the outer inlet wall
+def P(s_, t_, dz):
+    q = s_ * d + t_ * tout
+    return (float(q[0]), float(q[1]), Z_ROOF_STEEL - dz)
+s0, s1 = RAMP_FAR - RAMP_LEN, RAMP_FAR
+t_o, t_i = RAMP_OUT, RAMP_OUT - RAMP_W
+pts = [P(s_, t_, 0.0) for s_ in (s0, s1) for t_ in (t_o, t_i)]
+pts += [P(s_, t_o, SK_OUT) for s_ in (s0, s1)] + [P(s_, t_i, SK_IN) for s_ in (s0, s1)]
+pts += [P(s_, t_, RAMP_D) for s_ in (s0 + RAMP_END_IN, s1 - RAMP_END_IN) for t_ in (t_o - A_OUT, t_i + A_IN)]
+ramp_steel = m3.Manifold.hull_points(pts)
+sph = trimesh.creation.icosphere(subdivisions=2, radius=LINING).vertices
+ramp_lined = m3.Manifold.hull_points([tuple(np.array(p_) + v) for p_ in pts for v in sph])
+ramp = ramp_lined ^ (body + inlet)     # the part that is in the gas
 
 gas = body + inlet + pipe + outd - vf - ramp
 
@@ -91,7 +94,8 @@ def tm(m):
     return trimesh.Trimesh(np.array(g.vert_properties)[:, :3], np.array(g.tri_verts))
 os.makedirs(OUT, exist_ok=True)
 G, V, Rm = tm(gas), tm(vf), tm(ramp)
-for name, t in [("cyclone1_gas", G), ("cyclone1_vortex_finder", V), ("cyclone1_ramp", Rm)]:
+RS = tm(ramp_steel)
+for name, t in [("cyclone1_gas", G), ("cyclone1_vortex_finder", V), ("cyclone1_ramp", Rm), ("cyclone1_ramp_steel", RS)]:
     t.export(os.path.join(OUT, name + ".stl"))
 print(f"gas volume {G.volume:.1f} m3, watertight {G.is_watertight}; inlet width at edge {V_EDGE:.2f}, "
       f"at flange {V_FL:.2f}; inlet area {V_EDGE*(IN_Z1-IN_Z0):.2f} m2; ramp volume {Rm.volume:.2f} m3")
@@ -103,7 +107,8 @@ def mesh(t, color, op, name):
                      opacity=op, name=name, showlegend=True, flatshading=True,
                      lighting=dict(ambient=0.55, diffuse=0.8, specular=0.1))
 fig = go.Figure([mesh(G, "#4a90d9", 0.28, "gas volume"), mesh(V, "#d9534f", 1.0, "vortex finder"),
-                 mesh(Rm, "#f0ad4e", 1.0, "inlet ramp")])
+                 mesh(Rm, "#f0ad4e", 0.55, "ramp with lining (in gas)"),
+                 mesh(RS, "#8a5a00", 1.0, "ramp steel")])
 fig.update_layout(scene=dict(aspectmode="data", xaxis_title="x north, m", yaxis_title="y west, m",
                              zaxis_title="z, m"), margin=dict(l=0, r=0, t=30, b=0),
                   title="Cyclone 1, gas volume (inner geometry), draft 11.12.2026")
