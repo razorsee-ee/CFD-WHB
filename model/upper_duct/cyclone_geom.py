@@ -61,23 +61,28 @@ outd = prism([list(c + s * od + t * on) for s, t in
               [(0, -OUT_W / 2), (OUT_L, -OUT_W / 2), (OUT_L, OUT_W / 2), (0, OUT_W / 2)]], OUT_Z0, OUT_Z1)
 vf = cyl(VF_RI + VF_T, VF_RI + VF_T, VF_Z0, Z_ROOF + 0.001, VF_OFF) - cyl(VF_RI, VF_RI, VF_Z0 - 0.01, Z_ROOF + 0.01, VF_OFF)
 
-# ramp: oblique truncated pyramid hanging from the inlet ceiling (user 11.12). Base on the ceiling:
-# 2073 across x 3711 along the inlet (from the flange back). Flat bottom 554 below the ceiling, shifted across
-# as in section E-E (insets 0.271 / 0.840 incl. the 318 step). Along the inlet the bottom insets are not on the
-# sheets: EST RAMP_END_IN at each end. Deep side (41 deg) at the outer wall: EST. Cut by the duct and the body.
+# ramp: oblique truncated pyramid hanging from the roof at the inner corner where the inlet meets the body
+# (user 11.12; roof plan sketch + section E-E). Base 2.073 across x RAMP_L along the inner inlet wall, its long
+# edge on the inner wall line (extended into the body), placed around the sharp edge: RAMP_S0..RAMP_S1 along
+# the wall from the edge (EST from the roof plan sketch). Flat bottom 0.554 below the roof, shifted across
+# as in E-E: inset 0.840 (27 deg) at the inner wall side, 0.271 (41 deg) at the outer side (EST: which side).
+# Along the wall the bottom insets are not dimensioned: EST 0.55 at each end. Clipped by the gas volume.
 RAMP_W, RAMP_D = 2.073, 0.554
-RAMP_IN_A = (0.271, 2.073 - 1.233)     # across: outer-wall side, sharp-edge side
-RAMP_END_IN = (0.55, 0.55)             # along: flange end, cyclone end (EST)
-u0 = IN_L - RAMP_L
-def P(a, u, z):
-    q = T + u * d + a * nin
+RAMP_S0, RAMP_S1 = -1.10, 0.95
+RAMP_IN_T = (0.840, 0.271)             # inner wall side, outer side
+RAMP_END_IN = 0.55
+a2 = IN_ANG + IN_TAPER
+d2 = np.array([math.cos(a2), math.sin(a2)])
+n2 = -np.array([-d2[1], d2[0]])        # from the inner wall towards the outer wall
+C = np.array(uv(U_EDGE, V_EDGE))
+def P(s_, t_, z):
+    q = C + s_ * d2 + t_ * n2
     return (float(q[0]), float(q[1]), z)
 zc = IN_Z1 + 0.05
-pts = [P(a, u, zc) for a in (0, RAMP_W) for u in (u0, IN_L)]
-pts += [P(a, u, IN_Z1 - RAMP_D) for a in (RAMP_IN_A[0], RAMP_W - RAMP_IN_A[1])
-        for u in (u0 + RAMP_END_IN[1], IN_L - RAMP_END_IN[0])]
-ramp = m3.Manifold.hull_points(pts) ^ inlet
-ramp = ramp - cyl(R, R, IN_Z0 - 1, IN_Z1 + 1)
+pts = [P(s_, t_, zc) for s_ in (RAMP_S0, RAMP_S1) for t_ in (0, RAMP_W)]
+pts += [P(s_, t_, IN_Z1 - RAMP_D) for s_ in (RAMP_S0 + RAMP_END_IN, RAMP_S1 - RAMP_END_IN)
+        for t_ in (RAMP_IN_T[0], RAMP_W - RAMP_IN_T[1])]
+ramp = m3.Manifold.hull_points(pts) ^ (body + inlet)
 
 gas = body + inlet + pipe + outd - vf - ramp
 
