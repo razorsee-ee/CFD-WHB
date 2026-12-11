@@ -86,7 +86,7 @@ e_l = np.array([math.cos(RAMP_ANG), math.sin(RAMP_ANG)])
 tout = np.array([e_l[1], -e_l[0]])     # across, towards the outer inlet wall
 def P(s_, t_, dz):
     q = np.array(RAMP_C) + s_ * e_l + t_ * tout
-    return (float(q[0]), float(q[1]), Z_ROOF_STEEL - dz)
+    return (float(q[0]), float(q[1]), Z_ROOF - dz)   # lining is inside the ramp: 554 below the roof gas surface
 s0, s1 = -RAMP_LEN / 2, RAMP_LEN / 2
 t_o, t_i = RAMP_W / 2, -RAMP_W / 2
 pts = [P(s_, t_, 0.0) for s_ in (s0, s1) for t_ in (t_o, t_i)]
@@ -95,7 +95,7 @@ pts += [P(s_, t_, RAMP_D) for s_ in (s0 + RAMP_IN0, s1 - RAMP_IN1) for t_ in (t_
 ramp_steel = m3.Manifold.hull_points(pts)
 sph = trimesh.creation.icosphere(subdivisions=2, radius=LINING).vertices
 ramp_lined = m3.Manifold.hull_points([tuple(np.array(p_) + v) for p_ in pts for v in sph])
-ramp = ramp_lined ^ (body + inlet)     # the part that is in the gas
+ramp = ramp_steel ^ (body + inlet)     # the part that is in the gas (section along the inlet: box refractory-filled)
 
 gas = body + inlet + pipe + outd - vf - ramp
 
@@ -117,7 +117,7 @@ def mesh(t, color, op, name):
                      opacity=op, name=name, showlegend=True, flatshading=True,
                      lighting=dict(ambient=0.55, diffuse=0.8, specular=0.1))
 fig = go.Figure([mesh(G, "#4a90d9", 0.28, "gas volume"), mesh(V, "#d9534f", 1.0, "vortex finder"),
-                 mesh(Rm, "#f0ad4e", 0.55, "ramp with lining (in gas)"),
+                 mesh(Rm, "#f0ad4e", 0.55, "ramp (in gas)"),
                  mesh(RS, "#8a5a00", 1.0, "ramp steel")])
 fig.update_layout(scene=dict(aspectmode="data", xaxis_title="x north, m", yaxis_title="y west, m",
                              zaxis_title="z, m"), margin=dict(l=0, r=0, t=30, b=0),
