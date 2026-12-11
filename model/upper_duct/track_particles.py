@@ -15,6 +15,7 @@ os.makedirs(out, exist_ok=True)
 RHO_G, MU, RHO_P, G = 0.366, 3.89e-5, 2500.0, np.array([0, 0, -9.81])
 SIZES = np.array([10, 20, 30, 40, 50, 75, 100, 150]) * 1e-6
 DT, SAMPLE = 0.003, 0.05
+MU_T = float(os.environ.get("KEEP_T", 0.7))   # fraction of tangential velocity kept at a wall hit
 r = vtk.vtkUnstructuredGridReader() if src.endswith(".vtk") else vtk.vtkXMLUnstructuredGridReader()
 r.SetFileName(src); r.ReadAllVectorsOn(); r.ReadAllScalarsOn(); r.Update()
 c2p = vtk.vtkCellDataToPointData(); c2p.SetInputData(r.GetOutput()); c2p.Update(); mesh = c2p.GetOutput()
@@ -33,6 +34,11 @@ rng = np.random.default_rng(1)
 n = NPS * len(SIZES); d = np.repeat(SIZES, NPS)
 rr = 3.1 * np.sqrt(rng.random(n)); th = 2 * math.pi * rng.random(n)
 P = np.c_[F[0] + rr * np.cos(th), F[1] + rr * np.sin(th), np.full(n, 47.3)]
+WIN = os.environ.get("WINDOW")                     # stand-alone cyclone: seed on the furnace window plane
+if WIN:
+    Wd = np.load(WIN); u = rng.random(n); zz = Wd["z0"] + 0.05 + (Wd["z1"] - Wd["z0"] - 0.1) * rng.random(n)
+    xy = Wd["P_out"] + (0.03 + 0.94 * u)[:, None] * (Wd["P_in"] - Wd["P_out"]) - 0.05 * Wd["nw"][:2]
+    P = np.c_[xy, zz]
 U0, ok = sample(P); V = U0.copy()
 state = np.zeros(n, int)     # 0 alive, 1 captured (dipleg), 2 escaped (WHB), 3 fell back to the furnace
 cyc = np.full(n, -1)          # which cyclone the particle entered (0 HC, 1 RC)
@@ -61,8 +67,10 @@ while t < T_END and (state == 0).any():
     inc = rc < 2.6
     capt = inc & (Pn[:, 2] < 45.0)                                       # reached the lower cone: the wall strand takes it down
     inpipe = (np.minimum(np.hypot(Pn[:, 0] + 0.10, Pn[:, 1] - 0.215), np.hypot(Pn[:, 0] + 0.10, Pn[:, 1] - (2 * Y_M - 0.215))) < 1.1) & (Pn[:, 2] > 56.6)
-    esc = inpipe | ((~okn) & (Pn[:, 2] < 45.5) & (Pn[:, 0] < -15.0))     # entered an outlet pipe above the roof = carried over
-    back = (Pn[:, 2] < 47.3) & (np.hypot(Pn[:, 0] - F[0], Pn[:, 1] - F[1]) < 3.4) & (t > 0.2)
+    esc = inpipe | ((~okn) & (Pn[:, 2] < 45.5) & (Pn[:, 0] < -15.0))
+    back = (Pn[:, 2] < 47.3) & (np.hypot(Pn[:, 0] - F[0], Pn[:, 1] - F[1]) < 3.4) & (t > 0.2)   # fell back to the furnace
+    if WIN:                                                              # stand-alone cyclone: left back through the inlet window
+        back = (~okn) & (((Pn[:, :2] - Wd['P_out']) @ Wd['nw'][:2]) > -0.01) & (t > 0.2)
     capt &= ~esc; back &= ~(capt | esc)
     wall = (~okn) & ~(capt | esc | back)
     okn = okn & ~(capt | esc | back)
@@ -78,7 +86,7 @@ while t < T_END and (state == 0).any():
         nn = np.linalg.norm(nrm, axis=1); nrm[nn > 0] /= nn[nn > 0, None]
         Vw = Vn[iw]; vn = np.sum(Vw * nrm, 1)
         Vt = Vw - vn[:, None] * nrm
-        Vr = 0.7 * Vt - 0.3 * np.maximum(vn, 0)[:, None] * nrm + np.minimum(vn, 0)[:, None] * nrm
+        Vr = MU_T * Vt - 0.3 * np.maximum(vn, 0)[:, None] * nrm + np.minimum(vn, 0)[:, None] * nrm
         Pr = Pw + Vr * DT
         _, okr = sample(Pr)
         P[idx[iw[okr]]] = Pr[okr]; V[idx[iw]] = Vr
