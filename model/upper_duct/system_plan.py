@@ -10,7 +10,7 @@ out = sys.argv[1]; sys.argv = ["x", "/tmp/_cyc_tmp"]
 g = runpy.run_path(os.path.join(os.path.dirname(__file__), "cyclone_geom.py"))
 uv, d, d_in, nin = g["uv"], g["d"], g["d_in"], g["nin"]
 U_E, V_E, TAP = g["U_EDGE"], g["V_EDGE"], g["IN_TAPER"]
-W_WIN, R_F, PILLAR = 2.27, 3.35, float(os.environ.get("PILLAR", 0.95))
+W_WIN, R_F, PILLAR = 2.27, 3.35, float(os.environ.get("PILLAR", 1.05))   # pillar: fitted to outlet axes 6.1 m apart (user)
 du = (W_WIN - V_E) / math.tan(TAP)                 # along the outer wall from the edge to the furnace window
 P_out = np.array(uv(U_E + du, 0)); P_in = np.array(uv(U_E, V_E)) + du / math.cos(TAP) * d_in
 W = (P_out + P_in) / 2
@@ -32,10 +32,11 @@ def mirror(p):
     q = p - F; return F + 2 * (q @ m) * m - q
 C2 = mirror(np.zeros(2))
 inner_len = du / math.cos(TAP)
+vf1 = np.array(g["VF_OFF"]); vf_dist = float(np.linalg.norm(mirror(vf1) - vf1))
 print(f"inlet length along the outer wall edge->window {du:.2f} m, inner wall {inner_len:.2f} m (gas side)")
 print(f"inner wall steel length ~ {inner_len - 0.6:.2f} m (minus 2 x 0.3 lining; user: 3.2 m by the 3D model)")
 print(f"furnace centre ({F[0]:.2f}, {F[1]:.2f}); cyclone 2 axis ({C2[0]:.2f}, {C2[1]:.2f}); "
-      f"cyclone axes {np.linalg.norm(C2):.2f} m apart; windows {math.degrees(ang):.1f} deg apart on the furnace")
+      f"cyclone axes {np.linalg.norm(C2):.2f} m apart, outlet pipe axes {vf_dist:.2f} m; windows {math.degrees(ang):.1f} deg apart on the furnace")
 fig, axp = plt.subplots(figsize=(9, 8), dpi=150)
 th = np.linspace(0, 2 * np.pi, 300)
 def poly(pts, **kw):
