@@ -47,7 +47,14 @@ for k, tr in enumerate([lambda p: np.array(p), mirror]):
     inlet = [uv(0, 0), list(P_out), list(P_in), uv(U_E, V_E), uv(0, V_E)]
     poly([list(tr(np.array(p))) for p in inlet], color="tab:blue")
     od, on, c0 = g["od"], g["on"], g["c"]
-    box = [c0 + s * od + t * on for s, t in [(0, -0.724), (g["OUT_L"], -0.724), (g["OUT_L"], 0.724), (0, 0.724)]]
+    if k == 0:
+        box = [c0 + s * od + t * on for s, t in [(0, -0.724), (g["OUT_L"], -0.724), (g["OUT_L"], 0.724), (0, 0.724)]]
+    else:   # cyclone 2 box: normal to the line between outlet axes, away from the furnace (3D top view);
+        vf1 = np.array(g["VF_OFF"]); vf2 = mirror(vf1); v = (vf2 - vf1) / np.linalg.norm(vf2 - vf1)
+        od2 = np.array([-v[1], v[0]]); od2 = -od2 if od2 @ (F - vf2) > 0 else od2
+        on2 = np.array([-od2[1], od2[0]]); sh = -on2 * g["OUT_SHIFT"]   # tangential side mirrored (EST)
+        box = [vf2 + sh + s * od2 + t * on2 for s, t in [(0, -0.724), (g["OUT_L"], -0.724), (g["OUT_L"], 0.724), (0, 0.724)]]
+        box = [mirror(p) for p in box]   # undone by tr below
     poly([list(tr(np.array(p))) for p in box], color="tab:green")
     axp.text(*(c + [0.2, 0.2]), f"cyclone {k + 1}", fontsize=9)
 axp.plot(F[0] + R_F * np.cos(th), F[1] + R_F * np.sin(th), "-", color="tab:orange", label="furnace ID 6.7")
