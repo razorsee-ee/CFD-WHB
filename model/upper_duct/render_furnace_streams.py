@@ -15,7 +15,7 @@ for r in np.linspace(0.0, R, 7):
     for a in np.linspace(0, 2 * math.pi, n, endpoint=False):
         pts.append([F[0] + r * math.cos(a), F[1] + r * math.sin(a), 48.5])
 src = pv.PolyData(np.array(pts)); print(len(pts), "seeds")
-st = vol.streamlines_from_source(src, vectors="U", max_length=300.0, integration_direction="forward", max_steps=40000, initial_step_length=0.2)
+st = vol.streamlines_from_source(src, vectors="U", max_length=2000.0, integration_direction="forward", max_steps=400000, initial_step_length=0.1, terminal_speed=1e-3)
 SB = dict(title_font_size=14, label_font_size=12, n_labels=5, fmt="%.0f", position_x=0.85, position_y=0.15, vertical=True, height=0.7)
 c0 = np.array(walls.center)
 def cam(az, el, dist, f=None):

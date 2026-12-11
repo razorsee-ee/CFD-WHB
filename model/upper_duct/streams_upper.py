@@ -23,7 +23,7 @@ streams
 {{
     type streamlines; libs ("libfieldFunctionObjects.so");
     executeControl writeTime; writeControl writeTime; setFormat vtk;
-    lifeTime 20000; nSubCycle 5; cloudName particleTracks;
+    lifeTime 400000; nSubCycle 5; cloudName particleTracks;
     direction forward; fields (U p);
     seedSampleSet {{ type points; ordered yes; points ({' '.join(pts)}); }}
 }}

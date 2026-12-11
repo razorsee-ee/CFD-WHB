@@ -59,7 +59,7 @@ for c, (z0, z1) in [(HC, (52.2, 55.8)), (RC, (52.8, 55.8))]:
         for t in np.linspace(-0.8, 0.8, 6):
             pts.append([c[0] + 5.0, c[1] + (t + 1.0 if c is HC else -(t + 1.0)), zz])
 src = pv.PolyData(np.array(pts))
-st = vol.streamlines_from_source(src, vectors="U", max_length=250.0, integration_direction="forward", max_steps=20000, initial_step_length=0.2)
+st = vol.streamlines_from_source(src, vectors="U", max_length=2000.0, integration_direction="forward", max_steps=400000, initial_step_length=0.1, terminal_speed=1e-3)
 print("streamlines", st.n_points)
 for vn, cp in VIEWS:
     p = plotter(); p.add_mesh(walls, color="lightgrey", opacity=0.12)
@@ -68,7 +68,7 @@ for vn, cp in VIEWS:
 # descending duct: seeds across the chamber at z 60
 xs, ys = np.meshgrid(np.linspace(-5.6, -3.0, 6), np.linspace(3.2, 7.6, 8)); zs = np.full(xs.size, 60.0)
 src2 = pv.PolyData(np.c_[xs.ravel(), ys.ravel(), zs])
-st2 = vol.streamlines_from_source(src2, vectors="U", max_length=150.0, integration_direction="both", max_steps=20000, initial_step_length=0.2)
+st2 = vol.streamlines_from_source(src2, vectors="U", max_length=2000.0, integration_direction="both", max_steps=400000, initial_step_length=0.1, terminal_speed=1e-3)
 for vn, cp in [("duct_side", cam(270, 10, 40, (-11, 5.5, 52))), ("duct_iso", cam(250, 35, 42, (-11, 5.5, 52))), ("duct_top", cam(0, 89.9, 40, (-10, 5.5, 52)))]:
     p = plotter(); p.add_mesh(walls, color="lightgrey", opacity=0.12)
     p.add_mesh(st2.tube(radius=0.03), scalars="speed", clim=(0, 40), cmap="turbo", scalar_bar_args=dict(title="|U|, m/s", **SB))
