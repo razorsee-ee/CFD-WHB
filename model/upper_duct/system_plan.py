@@ -39,28 +39,36 @@ print(f"furnace centre ({F[0]:.2f}, {F[1]:.2f}); cyclone 2 axis ({C2[0]:.2f}, {C
       f"cyclone axes {np.linalg.norm(C2):.2f} m apart, outlet pipe axes {vf_dist:.2f} m; windows {math.degrees(ang):.1f} deg apart on the furnace")
 fig, axp = plt.subplots(figsize=(9, 8), dpi=150)
 th = np.linspace(0, 2 * np.pi, 300)
+def pl(xs, ys, *a, **kw):   # drawn with the furnace up, as in the 3D top views: right = -y (east), up = x (north)
+    axp.plot(-np.asarray(ys), np.asarray(xs), *a, **kw)
 def poly(pts, **kw):
-    pts = np.array(pts + [pts[0]]); axp.plot(pts[:, 0], pts[:, 1], **kw)
+    pts = np.array(pts + [pts[0]]); pl(pts[:, 0], pts[:, 1], **kw)
 for k, tr in enumerate([lambda p: np.array(p), mirror]):
-    c = tr(np.zeros(2)); axp.plot(c[0] + 2.5 * np.cos(th), c[1] + 2.5 * np.sin(th), "k-")
-    vf = tr(np.array(g["VF_OFF"])); axp.plot(vf[0] + 1.075 * np.cos(th), vf[1] + 1.075 * np.sin(th), "r-", lw=0.8)
+    c = tr(np.zeros(2)); pl(c[0] + 2.5 * np.cos(th), c[1] + 2.5 * np.sin(th), "k-")
+    vf = tr(np.array(g["VF_OFF"])); pl(vf[0] + 1.075 * np.cos(th), vf[1] + 1.075 * np.sin(th), "r-", lw=0.8)
     inlet = [uv(0, 0), list(P_out), list(P_in), uv(U_E, V_E), uv(0, V_E)]
     poly([list(tr(np.array(p))) for p in inlet], color="tab:blue")
     od, on, c0 = g["od"], g["on"], g["c"]
     if k == 0:
-        box = [c0 + s * od + t * on for s, t in [(0, -0.724), (g["OUT_L"], -0.724), (g["OUT_L"], 0.724), (0, 0.724)]]
+        L1 = float(os.environ.get("BOX1_L", 4.6))   # cyclone 1 box extended until it enters the merge chamber
+        box = [c0 + s * od + t * on for s, t in [(0, -0.724), (L1, -0.724), (L1, 0.724), (0, 0.724)]]
     else:   # cyclone 2 box: normal to the line between outlet axes, away from the furnace (3D top view);
         vf1 = np.array(g["VF_OFF"]); vf2 = mirror(vf1); v = (vf2 - vf1) / np.linalg.norm(vf2 - vf1)
         od2 = np.array([-v[1], v[0]]); od2 = -od2 if od2 @ (F - vf2) > 0 else od2
         on2 = np.array([-od2[1], od2[0]]); sh = -on2 * g["OUT_SHIFT"]   # tangential side mirrored (EST)
-        box = [vf2 + sh + s * od2 + t * on2 for s, t in [(0, -0.724), (g["OUT_L"], -0.724), (g["OUT_L"], 0.724), (0, 0.724)]]
+        box = [vf2 + sh + s * od2 + t * on2 for s, t in [(0, -0.724), (3.4, -0.724), (3.4, 0.724), (0, 0.724)]]
+        # merge chamber (3D top view, 7 mm/px): gas width 4.666, centred 0.92 m from the cyclone-2 outlet axis
+        # towards cyclone 1, starts ~3.0 m from the line between outlet axes, ~4 m long to the bend (side view)
+        cc = vf2 - 0.92 * v
+        ch = [cc + s * od2 + t * v for s, t in [(3.0, -2.333), (7.0, -2.333), (7.0, 2.333), (3.0, 2.333)]]
+        poly([list(p) for p in ch], color="tab:purple", label="merge chamber (start of inclined duct)")
         box = [mirror(p) for p in box]   # undone by tr below
     poly([list(tr(np.array(p))) for p in box], color="tab:green")
-    axp.text(*(c + [0.2, 0.2]), f"cyclone {k + 1}", fontsize=9)
-axp.plot(F[0] + R_F * np.cos(th), F[1] + R_F * np.sin(th), "-", color="tab:orange", label="furnace ID 6.7")
-axp.plot([F[0], mid[0]], [F[1], mid[1]], ":", color="gray")
+    axp.text(-c[1] + 0.2, c[0] + 0.2, f"cyclone {k + 1}", fontsize=9)
+pl(F[0] + R_F * np.cos(th), F[1] + R_F * np.sin(th), "-", color="tab:orange", label="furnace ID 6.7")
+pl([F[0], mid[0]], [F[1], mid[1]], ":", color="gray")
 axp.set_aspect("equal"); axp.grid(alpha=0.3)
-axp.set_xlabel("x north, m"); axp.set_ylabel("y west, m")
+axp.set_xlabel("east (-y), m"); axp.set_ylabel("north (x), m")
 axp.set_title("Upper system, plan from above (gas-side walls), draft: check against the 3D model")
 axp.legend(loc="lower right", fontsize=8)
 fig.savefig(out, bbox_inches="tight")
