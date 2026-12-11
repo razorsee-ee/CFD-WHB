@@ -27,9 +27,10 @@ OUT_W = 2.148 - 2 * 0.350    # EST inner width (2148 outer, lining 350)
 OUT_L = 1.9                  # duct end from the pipe axis (EST reading of 1900)
 OUT_DIR = math.radians(135)  # EST: as drawn on detail L2 (up-left), assuming that sheet also has north to the right
 IN_Z0, IN_Z1 = 51.98, Z_ROOF  # EST inlet window height (detail L, stiffeners 52.646..55.646)
-IN_ANG = math.radians(25.1)  # outer inlet wall direction on the plan (scaled), tangent to the body
-IN_L = 5.42                  # outer wall length from the tangent point to the flange
-IN_TAPER = math.radians(14)
+IN_ANG = math.radians(25.47) # outer inlet wall direction on the plan (circle-fit check 11.12), tangent to the body
+IN_AX = math.radians(32.45)  # inlet axis; 5420 is measured from the cyclone axis along it to the flange face
+IN_L = 5.42                  # flange face: perpendicular to the inlet axis at this station
+IN_TAPER = math.radians(13.95)
 RAMP_L = 3.711
 RAMP = [(0.0, 0.318), (0.271, 0.554), (1.233, 0.554), (2.057, 0.126), (2.073, 0.126)]  # section E-E: (across, depth)
 
@@ -41,9 +42,15 @@ def uv(u, v):
     return [float(p[0]), float(p[1])]
 # sharp edge: where the inner wall meets the body circle; inner wall at 14 deg to the outer wall
 # solve |T + u d + v nin| = R with v = 1.43 measured on the sheet -> use the sheet value
-V_EDGE = 1.43
+V_EDGE = 1.38                # inlet width at the sharp edge, normal to the outer wall (check 11.12)
 U_EDGE = math.sqrt(R**2 - (V_EDGE - R)**2)
-V_FL = V_EDGE + (IN_L - U_EDGE) * math.tan(IN_TAPER)
+ax_ = np.array([math.cos(IN_AX), math.sin(IN_AX)])
+def at_flange(p0, dirv):      # where a wall line from p0 along dirv meets the flange face
+    p0 = np.array(p0); return list(p0 + (IN_L - p0 @ ax_) / (dirv @ ax_) * dirv)
+d_in = np.array([math.cos(IN_ANG + IN_TAPER), math.sin(IN_ANG + IN_TAPER)])
+FL_OUT = at_flange(uv(0, 0), d)
+FL_IN = at_flange(uv(U_EDGE, V_EDGE), d_in)
+V_FL = float(np.linalg.norm(np.array(FL_IN) - np.array(FL_OUT)))
 
 def prism(poly, z0, z1):
     a = np.array(poly)
@@ -55,10 +62,11 @@ def cyl(r0, r1, z0, z1, off=(0, 0)):
     return m3.Manifold.cylinder(z1 - z0, r0, r1, SEG).translate((off[0], off[1], z0))
 
 body = cyl(R, R, Z_CYL0, Z_ROOF) + cyl(0.5, R, Z_CONE0, Z_CYL0) + cyl(0.5, 0.5, Z_DIP0, Z_CONE0 + 0.001)
-inlet = prism([uv(0, 0), uv(IN_L, 0), uv(IN_L, V_FL), uv(U_EDGE, V_EDGE), uv(0, V_EDGE)], IN_Z0, IN_Z1)
+inlet = prism([uv(0, 0), FL_OUT, FL_IN, uv(U_EDGE, V_EDGE), uv(0, V_EDGE)], IN_Z0, IN_Z1)
 pipe = cyl(VF_RI, VF_RI, Z_ROOF - 0.001, Z_TOP, VF_OFF)
 od = np.array([math.cos(OUT_DIR), math.sin(OUT_DIR)]); on = np.array([-od[1], od[0]])
-c = np.array(VF_OFF)
+OUT_SHIFT = 0.35              # L2: duct centreline 350 off the pipe axis, one wall tangent to the pipe (check 11.12)
+c = np.array(VF_OFF) + OUT_SHIFT * on   # towards 225 deg for OUT_DIR 135
 outd = prism([list(c + s * od + t * on) for s, t in
               [(0, -OUT_W / 2), (OUT_L, -OUT_W / 2), (OUT_L, OUT_W / 2), (0, OUT_W / 2)]], OUT_Z0, OUT_Z1)
 vf = cyl(VF_RI + VF_T, VF_RI + VF_T, VF_Z0, Z_ROOF + 0.001, VF_OFF) - cyl(VF_RI, VF_RI, VF_Z0 - 0.01, Z_ROOF + 0.01, VF_OFF)
