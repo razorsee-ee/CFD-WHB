@@ -82,6 +82,15 @@ duct = loc.transform(M)
 
 furnace = cyl(R_F, R_F, Z_F0, Z_F1, (F[0], F[1]))
 gas = furnace + cyc1 + cyc2 + box1 + box2 + duct
+# optional air jet: horizontal radial stub on the HC cone, end face = jet inlet patch (env JET="z azimuth_deg")
+JET = os.environ.get("JET")
+if JET:
+    jz, jaz = map(float, JET.split()); ja = math.radians(jaz)
+    r_c = 0.5 + 2.0 * (jz - 42.081) / (49.545 - 42.081) if jz < 49.545 else 2.5
+    stub = m3.Manifold.cylinder(r_c * 0 + 0.8, 0.075, 0.075, 24).rotate((0, 90, 0))   # along +x, length 0.8
+    stub = stub.translate((r_c - 0.4, 0, 0)).rotate((0, 0, jaz)).translate((0, 0, jz))
+    gas = gas + stub
+    print(f"jet stub at z {jz}, azimuth {jaz} deg, cone radius {r_c:.2f}, end at r {r_c + 0.4:.2f}")
 
 def tm(mn):
     gm = mn.to_mesh(); return trimesh.Trimesh(np.array(gm.vert_properties)[:, :3], np.array(gm.tri_verts))

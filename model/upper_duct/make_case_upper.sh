@@ -8,6 +8,8 @@ mkdir -p $C/system $C/constant/geometry $C/0
 cp $P/inlet.stl $P/outlet.stl $P/walls.stl $C/constant/geometry/
 FINE=${FINE:-0}   # 1: whole cyclones + outlet pipes at 0.075 m, vortex finders at 0.0375 m (needs $P/vortex_finders.stl)
 [ "$FINE" = 1 ] && cp $P/vortex_finders.stl $C/constant/geometry/
+JETQ=${JETQ:-2.46}   # m3/s at the model density: momentum-matched to ~0.25 kg/s of 8 barg air through a 12 mm tube
+[ -f $P/jet.stl ] && cp $P/jet.stl $C/constant/geometry/
 hdr() { printf 'FoamFile\n{\n    format ascii;\n    class %s;\n    object %s;\n}\n' $1 $2; }
 python3 - "$D" > $C/system/blockMeshDict <<'PY'
 import sys, math
@@ -227,5 +229,22 @@ damp$k
 }
 Z
 done; } > $C/constant/fvModels
+fi
+if [ -f $P/jet.stl ]; then python3 - $C $JETQ <<'PY'
+import sys, re
+C, q = sys.argv[1], sys.argv[2]
+f = C + "/system/snappyHexMeshDict"; s = open(f).read()
+s = s.replace('    walls  { type triSurface; file "walls.stl"; }', '    walls  { type triSurface; file "walls.stl"; }\n    jet    { type triSurface; file "jet.stl"; }', 1)
+s = s.replace('        walls  { level (1 1); patchInfo { type wall; } }', '        walls  { level (1 1); patchInfo { type wall; } }\n        jet    { level (3 3); patchInfo { type patch; } }', 1)
+s = s.replace('    refinementRegions   // vortex finders: thin wall -> 0.075 m cells around it\n    {', '    refinementRegions   // vortex finders: thin wall -> 0.075 m cells around it\n    {\n        jet { mode distance; levels ((0.5 3) (1.2 2)); }', 1)
+open(f, "w").write(s)
+bc = {"U": f"jet {{ type flowRateInletVelocity; volumetricFlowRate {q}; }}",
+      "p": "jet { type zeroGradient; }",
+      "k": "jet { type turbulentIntensityKineticEnergyInlet; intensity 0.1; value uniform 1; }",
+      "omega": "jet { type turbulentMixingLengthFrequencyInlet; mixingLength 0.01; value uniform 100; }",
+      "nut": "jet { type calculated; value uniform 0; }"}
+for k, v in bc.items():
+    g = C + "/0/" + k; t = open(g).read(); t = t.replace("boundaryField\n{", "boundaryField\n{\n    " + v, 1); open(g, "w").write(t)
+PY
 fi
 echo "case $C ready (cell $D m)"
