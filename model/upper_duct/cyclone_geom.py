@@ -78,8 +78,8 @@ vf = cyl(VF_RI + VF_T, VF_RI + VF_T, VF_Z0, Z_ROOF + 0.001, VF_OFF) - cyl(VF_RI,
 # base centre RAMP_C, long edges at RAMP_ANG, length 2.0; flat bottom ~0.87 long, insets 0.30 at the
 # cyclone end and 0.85 at the far end (all scaled from that sketch, consistent with 3711 / 1812.5).
 RAMP_W, RAMP_D = 2.073, 0.554
-RAMP_C, RAMP_ANG, RAMP_LEN = (2.80, 0.68), math.radians(29.2), 2.0
-RAMP_IN0, RAMP_IN1 = 0.30, 0.85        # bottom insets along: cyclone end, far end
+RAMP_C, RAMP_ANG, RAMP_LEN = (2.80, 0.68), math.radians(29.2), 2.5   # length: section C-C
+RAMP_IN0, RAMP_IN1 = 0.50, 1.20        # bottom insets along (C-C: ~48 deg cyclone end, ~25 deg flange end, flat 0.8)
 SK_OUT, SK_IN = 0.318, 0.126
 A_OUT, A_IN = 0.271, 2.073 - 1.233     # bottom insets across from the outer / inner long edge
 e_l = np.array([math.cos(RAMP_ANG), math.sin(RAMP_ANG)])
