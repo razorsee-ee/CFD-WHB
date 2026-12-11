@@ -2,10 +2,11 @@
 (Hoffmann & Stein, Gas Cyclones and Swirl Tubes, ch. 6), gas only vs. with solids loading.
 Gas per cyclone: half of the WHB gas; 750 C, 1.12 bar. Inputs marked EST in PLAN.md."""
 import math
-R, RX = 2.5, 1.075                      # body, vortex finder inner radius
-b, H_IN = 1.43, 56.079 - 51.98          # inlet width at the edge, inlet height (EST)
-MDOT = 89.2 / 2                          # kg/s gas per cyclone
-RHO = 112000 * 0.028 / (8.314 * 1023)    # kg/m3
+R, RX = 2.5, 1.10                       # body, vortex finder inner radius (ID 2200, bare pipe)
+import os
+b, H_IN = 1.38, float(os.environ.get("H_IN", 56.079 - 51.98))   # inlet width at the edge; height HC 4.10, RC 3.485
+MDOT = 89.16 / 2                         # kg/s gas per cyclone
+RHO = 0.366                               # kg/m3 at 756 C, 1.12 bar (bypass thread 11.12)
 Q = MDOT / RHO
 v_in = Q / (b * H_IN)
 xi = b / R
@@ -22,8 +23,8 @@ def vtheta(c0):
     return vw, f, vw * (R / RX) / (1 + f * A_R * vw * math.sqrt(R / RX) / (2 * Q))
 vx = Q / (math.pi * RX**2)
 print(f"Q {Q:.1f} m3/s per cyclone, v_in {v_in:.1f} m/s, v_x (axial in VF) {vx:.1f} m/s, A_R {A_R:.0f} m2")
-for tph in (0, 250, 500, 1000, 1500):
-    c0 = tph / 3.6 / 2 / MDOT if tph else 0.0
+for tph in (0, 300, 600, 900):          # solids per cyclone (user 11.12: 600 t/h each)
+    c0 = tph / 3.6 / MDOT if tph else 0.0
     vw, f, vt = vtheta(c0)
-    print(f"solids {tph:5d} t/h total  c0 {c0:4.2f} kg/kg  v_wall {vw:5.1f}  f {f:.4f}  "
+    print(f"solids {tph:5d} t/h per cyclone  c0 {c0:4.2f} kg/kg  v_wall {vw:5.1f}  f {f:.4f}  "
           f"v_theta(Rx) {vt:5.1f} m/s  swirl v_theta/v_x {vt/vx:4.2f}")

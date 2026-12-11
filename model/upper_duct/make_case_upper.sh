@@ -6,6 +6,8 @@ set -e
 C=$1; P=$2; D=${3:-0.3}
 mkdir -p $C/system $C/constant/geometry $C/0
 cp $P/inlet.stl $P/outlet.stl $P/walls.stl $C/constant/geometry/
+FINE=${FINE:-0}   # 1: whole cyclones + outlet pipes at 0.075 m, vortex finders at 0.0375 m (needs $P/vortex_finders.stl)
+[ "$FINE" = 1 ] && cp $P/vortex_finders.stl $C/constant/geometry/
 hdr() { printf 'FoamFile\n{\n    format ascii;\n    class %s;\n    object %s;\n}\n' $1 $2; }
 python3 - "$D" > $C/system/blockMeshDict <<'PY'
 import sys, math
@@ -61,6 +63,24 @@ meshQualityControls { #includeEtc "caseDicts/mesh/generation/meshQualityDict" }
 mergeTolerance 1e-6;
 X
 } > $C/system/snappyHexMeshDict
+if [ "$FINE" = 1 ]; then python3 - $C/system/snappyHexMeshDict <<'PY'
+import sys
+f = sys.argv[1]; s = open(f).read()
+geo = """    vf     { type triSurface; file "vortex_finders.stl"; }
+    cz1    { type cylinder; point1 (0 0 41.7); point2 (0 0 56.2); radius 2.6; }
+    cz2    { type cylinder; point1 (0 6.509 41.7); point2 (0 6.509 56.2); radius 2.6; }
+    op1    { type cylinder; point1 (-0.10 0.215 56.0); point2 (-0.10 0.215 62.6); radius 1.2; }
+    op2    { type cylinder; point1 (-0.10 6.294 56.0); point2 (-0.10 6.294 62.6); radius 1.2; }
+"""
+s = s.replace('    vfz1   {', geo + '    vfz1   {', 1)
+s = s.replace("        vfz1 { mode inside; level 2; }\n        vfz2 { mode inside; level 2; }",
+              "        cz1 { mode inside; level 2; }\n        cz2 { mode inside; level 2; }\n"
+              "        op1 { mode inside; level 2; }\n        op2 { mode inside; level 2; }\n"
+              "        vf  { mode distance; levels ((0.12 3)); }")
+s = s.replace("maxLocalCells 2000000;", "maxLocalCells 4000000;")
+open(f, "w").write(s)
+PY
+fi
 { hdr dictionary controlDict; cat <<'X'
 solver incompressibleFluid;
 startFrom latestTime; startTime 0; stopAt endTime; endTime 3000; deltaT 1;
@@ -159,4 +179,53 @@ boundaryField
 X
 } > $C/0/nut
 cp "$(dirname "$0")/make_case_cuts.dict" $C/system/cuts   # foamPostProcess -solver incompressibleFluid -dict system/cuts -latestTime
+# solids-loading swirl damping (Muschelknautz, user 11.12: 600 t/h per cyclone): tangential Forchheimer drag in a
+# wall layer (DELTA) of both cyclone bodies (cylinder + cone + roof). FTH = Forchheimer f in the theta direction, 1/m.
+FTH=${FTH:-0}; DELTA=${DELTA:-0.3}
+if [ "$FTH" != "0" ]; then
+for k in 1 2; do
+  if [ $k = 1 ]; then CY=0.0; else CY=6.509; fi
+  python3 - $CY $DELTA >> $C/system/createZonesDict.tmp <<'PY'
+import sys
+cy, d = float(sys.argv[1]), float(sys.argv[2]); k = 1 if cy == 0 else 2
+z0, z1, zr, R, Rb, Ro = 42.081, 49.545, 56.079, 2.5, 0.5, 2.52
+P = lambda z: f"(0 {cy} {z})"
+print(f"""damp{k}
+{{
+    type union; zoneType cell;
+    cyl{k}  {{ type annulus; zoneType cell; point1 {P(z1)}; point2 {P(zr + 0.01)}; outerRadius {Ro}; innerRadius {R - d}; }}
+    roof{k} {{ type annulus; zoneType cell; point1 {P(zr - d)}; point2 {P(zr + 0.01)}; outerRadius {Ro}; innerRadius 1.30; }}
+    cone{k}
+    {{
+        type difference;
+        coneO{k} {{ type truncatedCone; zoneType cell; point1 {P(z0)}; radius1 {Rb + 0.02}; point2 {P(z1)}; radius2 {Ro}; }}
+        coneI{k} {{ type truncatedCone; zoneType cell; point1 {P(z0 - 0.01)}; radius1 {max(Rb - d, 0.05)}; point2 {P(z1 + 0.01)}; radius2 {R - d}; }}
+    }}
+}}""")
+PY
+done
+{ hdr dictionary createZonesDict; cat $C/system/createZonesDict.tmp; } > $C/system/createZonesDict; rm $C/system/createZonesDict.tmp
+{ hdr dictionary fvModels; for k in 1 2; do
+  if [ $k = 1 ]; then CY=0.0; else CY=6.509; fi
+  cat <<Z
+damp$k
+{
+    type porosityForce;
+    porosityForce
+    {
+        cellZone damp$k;
+        type DarcyForchheimer;
+        d (0 0 0);
+        f (0 $FTH 0);                 // local (r, theta, z)
+        coordinateSystem
+        {
+            type cartesian;
+            origin (0 $CY 0);
+            coordinateRotation { type cylindrical; axis (0 0 1); }
+        }
+    }
+}
+Z
+done; } > $C/constant/fvModels
+fi
 echo "case $C ready (cell $D m)"

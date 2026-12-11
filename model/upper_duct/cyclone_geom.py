@@ -18,7 +18,7 @@ Z_DIP0 = 41.745              # dipleg ID 1000 bottom
 LINING = 0.300               # refractory everywhere (user 11.12), incl. the ramp
 Z_ROOF_STEEL = 56.379
 Z_ROOF = Z_ROOF_STEEL - LINING
-VF_RI, VF_T = 1.100, 0.15    # outlet pipe ID 2200 (section A-A); vortex finder = bare metal pipe, same ID (user 11.12); wall 0.15 = 2 cells at 0.075 (real ~0.02)
+VF_RI, VF_T = 1.100, float(os.environ.get("VF_T", 0.15))   # outlet pipe ID 2200 (section A-A); vortex finder = bare metal pipe, same ID (user 11.12); wall 0.15 = 2 cells at 0.075 (real ~0.02)
 VF_Z0 = 53.525
 VF_OFF = (-0.10, 0.215)      # EST from the plan sheet: ~0.24 m, mostly west
 Z_TOP = 61.900 + 0.613       # inner top of the outlet pipe

@@ -87,6 +87,7 @@ def tm(mn):
     gm = mn.to_mesh(); return trimesh.Trimesh(np.array(gm.vert_properties)[:, :3], np.array(gm.tri_verts))
 os.makedirs(OUT, exist_ok=True)
 G = tm(gas); G.export(os.path.join(OUT, "system_gas.stl"))
+tm(g["vf"] + mirror_m(g["vf"])).export(os.path.join(OUT, "vortex_finders.stl"))   # for mesh refinement
 pe = (p_end_top + p_end_bot) / 2
 print(f"system gas volume {G.volume:.0f} m3, watertight {G.is_watertight}, {len(G.faces)} faces")
 print(f"duct: lower wall leaves the chamber at s {s_bot0:.2f}; outlet section centre s {pe[0]:.2f}, z {pe[1]:.2f}; "
