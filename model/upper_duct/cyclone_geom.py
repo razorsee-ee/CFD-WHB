@@ -65,23 +65,25 @@ vf = cyl(VF_RI + VF_T, VF_RI + VF_T, VF_Z0, Z_ROOF + 0.001, VF_OFF) - cyl(VF_RI,
 
 # ramp: steel box hanging from the roof at the inner corner of the inlet/body junction (user 11.12),
 # section E-E: vertical skirts 318 (outer side) / 126 (inner side), then sloped faces (41 / 27 deg) to a flat
-# bottom 554 below the roof steel, bottom 0.271..1.233 across the 2.073 width. Placement from the roof plan:
-# long edges parallel to the outer inlet wall, far end 3711 from the cyclone axis, outer long edge 1812.5 from
-# the axis line; base length along ~2.0 m and bottom insets along 0.45 are EST (scaled from the sketch).
-# The steel shape is built first, then grown by the 300 mm lining (Minkowski with a sphere) and cut from the gas.
+# bottom 554 below the roof steel, bottom 0.271..1.233 across the 2.073 width. Placement: the user's own
+# sketch over the plan (drawings/cyclone1_ramp_on_plan_by_user.png, scaled 10 mm/px from the body circle):
+# base centre RAMP_C, long edges at RAMP_ANG, length 2.0; flat bottom ~0.87 long, insets 0.30 at the
+# cyclone end and 0.85 at the far end (all scaled from that sketch, consistent with 3711 / 1812.5).
 RAMP_W, RAMP_D = 2.073, 0.554
-RAMP_FAR, RAMP_OUT, RAMP_LEN, RAMP_END_IN = 3.711, 1.8125, 2.0, 0.45
+RAMP_C, RAMP_ANG, RAMP_LEN = (2.80, 0.68), math.radians(29.2), 2.0
+RAMP_IN0, RAMP_IN1 = 0.30, 0.85        # bottom insets along: cyclone end, far end
 SK_OUT, SK_IN = 0.318, 0.126
 A_OUT, A_IN = 0.271, 2.073 - 1.233     # bottom insets across from the outer / inner long edge
-tout = -nin                            # across, towards the outer inlet wall
+e_l = np.array([math.cos(RAMP_ANG), math.sin(RAMP_ANG)])
+tout = np.array([e_l[1], -e_l[0]])     # across, towards the outer inlet wall
 def P(s_, t_, dz):
-    q = s_ * d + t_ * tout
+    q = np.array(RAMP_C) + s_ * e_l + t_ * tout
     return (float(q[0]), float(q[1]), Z_ROOF_STEEL - dz)
-s0, s1 = RAMP_FAR - RAMP_LEN, RAMP_FAR
-t_o, t_i = RAMP_OUT, RAMP_OUT - RAMP_W
+s0, s1 = -RAMP_LEN / 2, RAMP_LEN / 2
+t_o, t_i = RAMP_W / 2, -RAMP_W / 2
 pts = [P(s_, t_, 0.0) for s_ in (s0, s1) for t_ in (t_o, t_i)]
 pts += [P(s_, t_o, SK_OUT) for s_ in (s0, s1)] + [P(s_, t_i, SK_IN) for s_ in (s0, s1)]
-pts += [P(s_, t_, RAMP_D) for s_ in (s0 + RAMP_END_IN, s1 - RAMP_END_IN) for t_ in (t_o - A_OUT, t_i + A_IN)]
+pts += [P(s_, t_, RAMP_D) for s_ in (s0 + RAMP_IN0, s1 - RAMP_IN1) for t_ in (t_o - A_OUT, t_i + A_IN)]
 ramp_steel = m3.Manifold.hull_points(pts)
 sph = trimesh.creation.icosphere(subdivisions=2, radius=LINING).vertices
 ramp_lined = m3.Manifold.hull_points([tuple(np.array(p_) + v) for p_ in pts for v in sph])
