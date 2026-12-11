@@ -69,9 +69,16 @@ W2 = sp["CH_HW"]
 ccen = sp["ccen"]                  # chamber centre line (plan)
 loc = m3.Manifold.extrude(m3.CrossSection([prof]), 2 * W2).translate((0, 0, -W2))   # local (s, z, t)
 M = [[od2[0], 0.0, v[0], ccen[0]], [od2[1], 0.0, v[1], ccen[1]], [0.0, 1.0, 0.0, 0.0]]
+if loc.volume() <= 0 or loc.is_empty():
+    loc = m3.Manifold.extrude(m3.CrossSection([prof[::-1]]), 2 * W2).translate((0, 0, -W2))
+# lateral offset of the inclined duct, starting at the top bend (user 11.12: ~6 deg; drawing: 1484 to the WHB inlet)
+SHIFT_END = 1.484                  # towards +v (west, to cyclone 2 side) at the outlet section centre
+pe0 = (p_end_top + p_end_bot) / 2
+a_sh = SHIFT_END / (pe0[0] - CH_TOP_END)
+upper, lower = loc.split_by_plane((1.0, 0.0, 0.0), CH_TOP_END)   # (s >= bend, s < bend)
+upper = upper.warp(lambda p: (p[0], p[1], p[2] + a_sh * (p[0] - CH_TOP_END)))
+loc = lower + upper
 duct = loc.transform(M)
-if duct.volume() < 0 or duct.is_empty():
-    loc = m3.Manifold.extrude(m3.CrossSection([prof[::-1]]), 2 * W2).translate((0, 0, -W2)); duct = loc.transform(M)
 
 furnace = cyl(R_F, R_F, Z_F0, Z_F1, (F[0], F[1]))
 gas = furnace + cyc1 + cyc2 + box1 + box2 + duct
@@ -84,6 +91,7 @@ pe = (p_end_top + p_end_bot) / 2
 print(f"system gas volume {G.volume:.0f} m3, watertight {G.is_watertight}, {len(G.faces)} faces")
 print(f"duct: lower wall leaves the chamber at s {s_bot0:.2f}; outlet section centre s {pe[0]:.2f}, z {pe[1]:.2f}; "
       f"axis length ~{(s_end_top - CH_TOP_END) / math.cos(ANG):.1f} m along the upper wall")
+print(f"duct lateral offset {SHIFT_END} m at the outlet, {math.degrees(math.atan(a_sh)):.1f} deg in plan")
 print(f"cyclone 2 inlet floor {IN2_Z0:.3f}, cyclone 1 inlet floor {IN1_Z0:.3f}")
 
 import plotly.graph_objects as go
