@@ -25,7 +25,7 @@ HDR='FoamFile { format ascii; class dictionary; object %s; }\n'
 solver incompressibleFluid;
 startFrom latestTime; startTime 0; stopAt endTime; endTime $TEND;
 deltaT 2e-4; adjustTimeStep yes; maxCo 2; maxDeltaT 2e-3;
-writeControl adjustableRunTime; writeInterval 0.25; purgeWrite 0;
+writeControl adjustableRunTime; writeInterval 0.1; purgeWrite 0;
 writeFormat binary; writeCompression off; timeFormat general; timePrecision 6; runTimeModifiable true;
 functions
 {
