@@ -119,6 +119,13 @@ it = nums(last_row("outletT", "surfaceFieldValue.dat"))
 T_out = it[1]                                   # flux-weighted on the outlet patch (OpenFOAM)
 Q_tot = MDOT * CP * (T_IN - T_out)
 p_in = nums(last_row("pressures", "surfaceFieldValue.dat"))[1]
+# pressure waves of LTS/pseudo-transient runs: report the mean over the last quarter of the samples
+_pf = sorted(case.glob("postProcessing/pressures/*/surfaceFieldValue.dat"))
+_pv = [float(l.split()[1]) for f in _pf for l in f.read_text().splitlines() if l.strip() and not l.startswith("#")]
+if len(_pv) >= 8:
+    _tail = _pv[-max(4, len(_pv) // 4):]
+    p_in = sum(_tail) / len(_tail)
+    out["dp_std_Pa"] = (sum((v - p_in) ** 2 for v in _tail) / len(_tail)) ** 0.5
 out.update(iteration=int(it[0]), T_out_patch=T_out - 273.15, Q_gas_MW=Q_tot / 1e6, dp_Pa=p_in - P_ABS)
 
 print(f"Skirts: {info.get('skirts', '-')}; right hopper ash fill {F('hopper2_fill', F('hopper_fill', 0)) * 100:.0f} %")
@@ -132,7 +139,8 @@ for nm, lab in (("T_shaftExit", "Gas at the bottom of the vertical duct (area me
     except (IndexError, StopIteration):
         pass
 print(f"Gas at outlet (mass-flux weighted): {T_out - 273.15:.0f} °C   (DCS {DCS_GAS['outlet']:g} °C)")
-print(f"Heat given by gas: {Q_tot / 1e6:.1f} MW   Pressure drop inlet-outlet: {p_in - P_ABS:.0f} Pa")
+print(f"Heat given by gas: {Q_tot / 1e6:.1f} MW   Pressure drop inlet-outlet: {p_in - P_ABS:.0f} Pa"
+      + (f" (mean of the last quarter, ±{out['dp_std_Pa']:.0f})" if "dp_std_Pa" in out else ""))
 
 A = g.BUNDLE_DEPTH * g.W
 t = latest_time()
