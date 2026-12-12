@@ -105,6 +105,8 @@ ap.add_argument("--spray_split", default="0.16,0.20,0.64",
                      "positions assumed)")
 ap.add_argument("--bundle_dp_fac", type=float, default=1.0,
                 help="factor on the bundle flow resistance (fouled bundles: estimate 1.4-3, docs/audit)")
+ap.add_argument("--evap_dp_fac", type=float, default=None,
+                help="separate resistance factor for the evaporator (default = --bundle_dp_fac)")
 ap.add_argument("--bundle_fac", type=float, default=1.0,
                 help="multiplier on the gas-side htc in the bundles (fouling and uncertainty)")
 ap.add_argument("--ta", default="", help="steam temperatures SH1,SH2,SH3,SH4, C (default 413,361,312,270)")
@@ -657,7 +659,8 @@ for name, x0, x1 in g.BUNDLES:
     L = x1 - x0
     nt = g.TUBES[name]
     EU = EU_CORR["EVAP" if name == "EVAP" else "SH"] * DP_FAC
-    fx = nt * EU / (L * sigma ** 2) * a.bundle_dp_fac
+    fac = a.evap_dp_fac if (name == "EVAP" and a.evap_dp_fac is not None) else a.bundle_dp_fac
+    fx = nt * EU / (L * sigma ** 2) * fac
     sig_y = 1 - g.D_TUBE / (L / nt)
     fy = (1 / g.S_TRANS) * 0.3 / sig_y ** 2
     fz = 0.5
@@ -1291,7 +1294,7 @@ runApplication reconstructPar -latestTime
     f"inlet_profile {a.inlet_profile or '-'}\nRES {a.res}\nNY {a.ny}\nbundle_nx {a.bundle_nx}\ncorner {0 if a.no_corner else g.CORNER}\nrefine {a.refine or '-'}:{a.refine_levels}\nZ_ASH {Z_ASH}\n"
     f"steam_kg_s {a.steam_kg_s}\nspray_kg_s {a.spray_kg_s}\nspray_h {a.spray_h}\nspray_ctrl {a.spray_ctrl or '-'}\n"
     f"spray_split {'0,0,1' if a.legacy_props else a.spray_split}\nlegacy_props {int(a.legacy_props)}\n"
-    f"bundle_dp_fac {a.bundle_dp_fac}\n"
+    f"bundle_dp_fac {a.bundle_dp_fac}\nevap_dp_fac {a.evap_dp_fac if a.evap_dp_fac is not None else a.bundle_dp_fac}\n"
     f"skirts {a.skirts or '-'}\nvane {a.vane or '-'}\nvane_low {a.vane_low or '-'}\nvane_thick {a.vane_thick}\ncut_inserts {int(a.cut_inserts)}\nfloor {a.floor or '-'}\nhopper2_fill {_f2}\nextra_water_t_h {a.extra_water_t_h}\n"
     f"extra_air_nm3_h {a.extra_air_nm3_h}\nextra_n2_nm3_h {a.extra_n2_nm3_h}\nX_O2 {_kmol['O2'] / KMOL_H}\nX_H2O {X_H2O}\n"
     f"probes {','.join(n for n, _ in PROBE_LIST)}\n"
