@@ -725,3 +725,7 @@ ref (dp ×2) попадает в термопары в 1–11 К и Q 8.91 = DCS
 - Картинки без артефакта гребня, с термопарами SIM/DCS: `model/ideal_views.py`; 3D (pyvista) `model/views3d.py`; сводка
   `model/compare_states.py`. Summary: Δp теперь среднее за последнюю четверть (LTS-волны). Transient котла
   (`tools/make_transient.py`) готов, но Ed решил, что не нужен.
+
+### 14.12 — пучки чисто по Gaddis–Gnielinski ×1.0 (ветка `claude/project-thread-4zq3sf`) — `docs/runs/gg_015/`
+- База h18 (k1d, 0.15 м), только `--bundle_dp_fac 1.0`: газ вых. 619 (то же), SH 7.81 (+0.03), термопары ±7 K,
+  Δp 106 → 88 Па (прибор наверху 4.1 → 4.0 мбар). Калибровка k1d держится и при чистом GG.
