@@ -1,6 +1,7 @@
 #!/bin/bash
 # One calibration pass on the DCS 09.12 "stable" period (Ed 15.12): starts from <prev_case> (mapFields), 0.15 m, 4 cores.
 #   bash tools/calib_pass.sh <name> <prev_case> <TA> <Rd> <Rw> <R_each: EVAP,IIIb,IIIa,II,I> [iters]
+#   model B: DPF=<fac EVAP,IIIb,IIIa,II,I> bash tools/calib_pass.sh ...
 export PATH=/opt/venv/bin:$PATH; source /opt/of14env.sh
 export OMPI_MCA_hwloc_base_binding_policy=none PRTE_MCA_hwloc_default_binding_policy=none
 . "$WM_PROJECT_DIR/bin/tools/RunFunctions"
@@ -8,7 +9,7 @@ N=$1; PREV=$2; TA=$3; RD=$4; RW=$5; RE=$6; IT=${7:-1500}; REPO=$(cd "$(dirname "
 python3 $REPO/model/make_case_of14.py $N --res 0.15 --ny 16 --np 4 --iters $IT --ta $TA \
  --lts --lts_co 2 --t_in 740 --steam_kg_s 13.32 --spray_kg_s 0.53 --spray_split 0.094,0.434,0.472 --spray_h 443 \
  --gas_kmol 7350.2,1492.1,1282.0,313.1 --dust_frac 0.7 \
- --duct_R $RD --wall_R $RW --bundle_R_each $RE --bundle_dp_fac 1.0 --inlet_profile /root/run/whb_inlet_profile.csv \
+ --duct_R $RD --wall_R $RW --bundle_R_each $RE --bundle_dp_fac 1.0 ${DPF:+--dp_fac_each $DPF} --inlet_profile /root/run/whb_inlet_profile.csv \
  --dcs_gas 700.6,673.8,650.6,623.7,612.6 --dcs_q 2.03,2.19,2.08,1.43 --dcs_shaft 718.1 > $N.make.txt 2>&1 || exit 1
 sed -i -E 's/^writeInterval\s+[0-9]+;/writeInterval   500;/' $N/system/controlDict
 ( cd $N && runApplication blockMesh && { [ -f system/refineMeshDict ] && runApplication refineMesh; true; } && runApplication createZones \
