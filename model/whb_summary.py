@@ -271,9 +271,13 @@ if names and pf:
             d = DCS_GAS.get(f"before_{gname}")
             print(f"  before {lab:8s} model {vals[f'tc_{gname}']:6.1f}   DCS {d:g}   diff {vals[f'tc_{gname}'] - d:+5.1f} K")
     if "shaftwall_22" in vals:
-        print("Vertical duct (DCS 'vertical path' ~725 °C, thermocouple near the wall at mid-width):")
-        for zz in ("22", "26", "30"):
-            print(f"  z = {zz} m: near wall {vals[f'shaftwall_{zz}']:.0f} °C, centre {vals[f'shaftmid_{zz}']:.0f} °C")
+        dsh = info.get("dcs_shaft", "")
+        print(f"Vertical duct ('vertical path' thermocouple, mid-depth, 0.15 m from the side wall; DCS {dsh or '?'} °C):")
+        for zz in ("20", "22", "24", "26", "28", "30", "32", "34"):
+            if f"shaftwall_{zz}" not in vals:
+                continue
+            w = vals.get(f"shaftwallW_{zz}", float("nan"))
+            print(f"  z = {zz} m: east wall {vals[f'shaftwall_{zz}']:.0f}, west wall {w:.0f}, centre {vals[f'shaftmid_{zz}']:.0f} °C")
     out["probes"] = vals
 
 print("\nShare < 100 %: the rest of the gas bypasses the bundle (underneath, over the hopper).")

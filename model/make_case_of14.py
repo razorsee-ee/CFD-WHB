@@ -32,6 +32,9 @@ ap.add_argument("--np", type=int, default=4, help="number of processes")
 ap.add_argument("--iters", type=int, default=3000)
 ap.add_argument("--bundle_R", type=float, default=0.0,
                 help="thermal resistance of tube deposits in the bundles, m2K/W")
+ap.add_argument("--bundle_R_each", default="",
+                help="tube deposit R per bundle in gas order EVAP,SH IIIb,SH IIIa,SH II,SH I (overrides --bundle_R)")
+ap.add_argument("--dcs_shaft", type=float, default=None, help="DCS 'vertical path' thermocouple, C (for the summary)")
 ap.add_argument("--dust_frac", type=float, default=0.4,
                 help="share of the 50 t/h of ash that passes the first hopper into the bundles")
 ap.add_argument("--dust_um", type=float, default=20.0,
@@ -198,6 +201,8 @@ if a.absorb is None:
 TG_RAD = {"EVAP": 740, "SH1": 700, "SH2": 670, "SH3": 640, "SH4": 610}
 
 # "Ambient" temperature of the bundles: steam (counterflow 250 -> 440 C, equal steps); updated by coupling
+R_B = dict(zip(("EVAP", "SH1", "SH2", "SH3", "SH4"), map(float, a.bundle_R_each.split(",")))) \
+    if a.bundle_R_each else {n: a.bundle_R for n in ("EVAP", "SH1", "SH2", "SH3", "SH4")}
 TA = {"EVAP": 250, "SH4": 270, "SH3": 312, "SH2": 361, "SH1": 413}
 if a.ta:
     for _n, _t in zip(("SH1", "SH2", "SH3", "SH4"), a.ta.split(",")):
@@ -626,7 +631,7 @@ def h_rad(name):
         # the deposit surface radiates back: its temperature from the series resistances
         # gas -> deposit surface -> (deposit + steam side) -> steam, convection at ~5 m/s superficial
         hc = [h for u, h in htc_table(name) if u == 5][0]
-        r_in = a.bundle_R + (0 if name == "EVAP" else 1 / H_STEAM)
+        r_in = R_B[name] + (0 if name == "EVAP" else 1 / H_STEAM)
         Ts, Tw = TA[name] + 273.15, TA[name] + 273.15
         for _ in range(30):
             hr_ = 5.67e-8 * 0.9 * 0.5 * (Tg ** 2 + Tw ** 2) * (Tg + Tw)       # rough, for the iteration only
@@ -647,7 +652,7 @@ def tab_for(name):
     """htc(U) table: convection (correlation) + gas and dust radiation, through the tube deposit;
     for the superheaters the steam-side resistance in series."""
     hr = h_rad(name)[0]
-    rows = [(u, 1 / (1 / (h + hr) + a.bundle_R)) for u, h in htc_table(name)]   # tube deposits
+    rows = [(u, 1 / (1 / (h + hr) + R_B[name])) for u, h in htc_table(name)]   # tube deposits
     if name != "EVAP":
         rows = [(u, 1 / (1 / h + 1 / H_STEAM)) for u, h in rows]
     TAB[name] = rows
@@ -1000,8 +1005,10 @@ for _n, _x in zip(("SH1", "SH2", "SH3", "SH4"), map(float, a.tc_x.split(","))):
 PROBE_LIST.append(("outlet_mid", (g.X_OUT + 2.0, 0.0, (g.Z_OUT_BOT + g.Z_OUT_TOP) / 2)))
 # "vertical path" thermocouple (~725 C): vertical duct, mid-width of the 3.7 m wall,
 # short insertion (~0.15 m from the wall); height unknown - three heights, near wall and centre
-for _z in (22.0, 26.0, 30.0):
+# east wall (+y, shaftwall_) and west wall (-y, shaftwallW_), every 2 m from 20 to 34 m
+for _z in (20.0, 22.0, 24.0, 26.0, 28.0, 30.0, 32.0, 34.0):
     PROBE_LIST.append((f"shaftwall_{_z:.0f}", (g.SHAFT / 2, g.W / 2 - 0.15, _z)))
+    PROBE_LIST.append((f"shaftwallW_{_z:.0f}", (g.SHAFT / 2, -g.W / 2 + 0.15, _z)))
     PROBE_LIST.append((f"shaftmid_{_z:.0f}", (g.SHAFT / 2, 0.0, _z)))
 PROBES = "\n".join(f"            ({p[0]:.4f} {p[1]:.4f} {p[2]:.4f})" for _, p in PROBE_LIST)
 write("system/controlDict", f"""application     foamRun;
@@ -1289,7 +1296,7 @@ runApplication reconstructPar -latestTime
 
 (case / "case_info.txt").write_text(
     f"MDOT {MDOT}\nCP {CP}\nT_IN {T_IN}\nP_ABS {P_ABS}\nM_GAS {M_GAS}\nwall_R {a.wall_R}\n"
-    f"bundle_fac {a.bundle_fac}\nbundle_R {a.bundle_R}\ndust_frac {a.dust_frac}\ndust_um {a.dust_um}\n"
+    f"bundle_fac {a.bundle_fac}\nbundle_R {a.bundle_R}\nbundle_R_each {','.join(f'{R_B[n]:g}' for n in ('EVAP', 'SH1', 'SH2', 'SH3', 'SH4'))}\ndcs_shaft {a.dcs_shaft if a.dcs_shaft is not None else ''}\ndust_frac {a.dust_frac}\ndust_um {a.dust_um}\n"
     f"hopper_fill {a.hopper_fill}\nabsorb {a.absorb}\nduct_R {DUCT_R}\nscenario {a.scenario}\n"
     f"inlet_profile {a.inlet_profile or '-'}\nRES {a.res}\nNY {a.ny}\nbundle_nx {a.bundle_nx}\ncorner {0 if a.no_corner else g.CORNER}\nrefine {a.refine or '-'}:{a.refine_levels}\nZ_ASH {Z_ASH}\n"
     f"steam_kg_s {a.steam_kg_s}\nspray_kg_s {a.spray_kg_s}\nspray_h {a.spray_h}\nspray_ctrl {a.spray_ctrl or '-'}\n"
