@@ -34,6 +34,10 @@ ap.add_argument("--bundle_R", type=float, default=0.0,
                 help="thermal resistance of tube deposits in the bundles, m2K/W")
 ap.add_argument("--bundle_R_each", default="",
                 help="tube deposit R per bundle in gas order EVAP,SH IIIb,SH IIIa,SH II,SH I (overrides --bundle_R)")
+ap.add_argument("--gas_kmol", default="",
+                help="gas composition N2,CO2,H2O,O2 in kmol/h; replaces the base composition and the --extra_* additions")
+ap.add_argument("--dp_fac_each", default="",
+                help="resistance factor per bundle in gas order EVAP,SH IIIb,SH IIIa,SH II,SH I (overrides --bundle_dp_fac/--evap_dp_fac)")
 ap.add_argument("--dcs_shaft", type=float, default=None, help="DCS 'vertical path' thermocouple, C (for the summary)")
 ap.add_argument("--dust_frac", type=float, default=0.4,
                 help="share of the 50 t/h of ash that passes the first hopper into the bundles")
@@ -166,6 +170,8 @@ _kmol["H2O"] += a.extra_water_t_h * 1000 / 18.015
 _air = a.extra_air_nm3_h / 22.414
 _kmol["O2"] += 0.21 * _air
 _kmol["N2"] += 0.79 * _air + a.extra_n2_nm3_h / 22.414
+if a.gas_kmol:
+    _kmol = dict(zip(("N2", "CO2", "H2O", "O2"), map(float, a.gas_kmol.split(","))))
 _tot = sum(_kmol.values())
 _add_o2 = max(0.0, (a.o2 * _tot - _kmol["O2"]) / (1 - 4.76 * a.o2)) if a.o2 else 0.0
 _kmol["O2"] += _add_o2
@@ -665,6 +671,8 @@ for name, x0, x1 in g.BUNDLES:
     nt = g.TUBES[name]
     EU = EU_CORR["EVAP" if name == "EVAP" else "SH"] * DP_FAC
     fac = a.evap_dp_fac if (name == "EVAP" and a.evap_dp_fac is not None) else a.bundle_dp_fac
+    if a.dp_fac_each:
+        fac = dict(zip(("EVAP", "SH1", "SH2", "SH3", "SH4"), map(float, a.dp_fac_each.split(","))))[name]
     fx = nt * EU / (L * sigma ** 2) * fac
     sig_y = 1 - g.D_TUBE / (L / nt)
     fy = (1 / g.S_TRANS) * 0.3 / sig_y ** 2
@@ -1303,7 +1311,7 @@ runApplication reconstructPar -latestTime
     f"spray_split {'0,0,1' if a.legacy_props else a.spray_split}\nlegacy_props {int(a.legacy_props)}\n"
     f"bundle_dp_fac {a.bundle_dp_fac}\nevap_dp_fac {a.evap_dp_fac if a.evap_dp_fac is not None else a.bundle_dp_fac}\n"
     f"skirts {a.skirts or '-'}\nvane {a.vane or '-'}\nvane_low {a.vane_low or '-'}\nvane_thick {a.vane_thick}\ncut_inserts {int(a.cut_inserts)}\nfloor {a.floor or '-'}\nhopper2_fill {_f2}\nextra_water_t_h {a.extra_water_t_h}\n"
-    f"extra_air_nm3_h {a.extra_air_nm3_h}\nextra_n2_nm3_h {a.extra_n2_nm3_h}\nX_O2 {_kmol['O2'] / KMOL_H}\nX_H2O {X_H2O}\n"
+    f"gas_kmol {a.gas_kmol or '-'}\ndp_fac_each {a.dp_fac_each or '-'}\nextra_air_nm3_h {a.extra_air_nm3_h}\nextra_n2_nm3_h {a.extra_n2_nm3_h}\nX_O2 {_kmol['O2'] / KMOL_H}\nX_H2O {X_H2O}\n"
     f"probes {','.join(n for n, _ in PROBE_LIST)}\n"
     + (f"dcs_gas {a.dcs_gas}\n" if a.dcs_gas else "") + (f"dcs_q {a.dcs_q}\n" if a.dcs_q else "")
     + f"tc_x {a.tc_x}\ntc_depth {a.tc_depth}\n"
