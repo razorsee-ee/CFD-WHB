@@ -159,17 +159,16 @@ ob = S.get("T_out_patch")
 axes[0].annotate(f"outlet (mixed)\nSIM {ob:.0f}\nDCS {DCS_OUT:.0f}\nΔ {ob - DCS_OUT:+.0f} K", (g.X_OUT + 6, (g.Z_OUT_BOT + g.Z_OUT_TOP) / 2),
                  (g.X_OUT + 4, g.Z_OUT_BOT - 5), fontsize=7.5, ha="center", arrowprops=dict(arrowstyle="-", lw=0.7),
                  bbox=dict(fc="w", ec="0.6", lw=0.5), zorder=7)
-# 'vertical path' thermocouple (Ed 16.12, plan drawing): mid-depth, east side wall, 1.2 m insertion, height unknown
-SH_DEP = 1.2
-shz = np.arange(20, 34.1, 1.0)
-shT = [T[np.argmin((x - g.SHAFT / 2) ** 2 + (y - (g.W / 2 - SH_DEP)) ** 2 + (z - zz) ** 2)] for zz in shz]
-axes[0].plot([g.SHAFT / 2] * 2, [shz[0], shz[-1]], "-", color="cyan", lw=5, solid_capstyle="round", zorder=6)
-axes[0].plot([g.SHAFT / 2] * 2, [shz[0], shz[-1]], "-", color="k", lw=0.8, zorder=6)
+# 'vertical path' thermocouple (Ed 16.12 drawings): mid-depth, RIGHT side wall looking along the gas flow (y < 0), 1.2 m insertion, elevation +41.250 =
+# model z 23.8 (same-sheet scale: +39.466 line is 22.05 m above the left hopper outlet, i.e. hopper outlet ~ +17.4)
+SH_DEP, SH_Z = 1.2, 23.8
+shT = float(T[np.argmin((x - g.SHAFT / 2) ** 2 + (y + (g.W / 2 - SH_DEP)) ** 2 + (z - SH_Z) ** 2)])
+axes[0].plot(g.SHAFT / 2, SH_Z, "o", ms=8, mfc="cyan", mec="k", zorder=6)
 dsh = float(info.get("dcs_shaft", "nan"))
-axes[0].annotate(f"TC 'vertical path'\n(east wall, 1.2 m in,\nheight unknown: z 20–34)\nSIM {min(shT):.0f}–{max(shT):.0f}\nDCS {dsh:.0f}\n"
-                 f"Δ {min(shT) - dsh:+.0f}…{max(shT) - dsh:+.0f} K", (g.SHAFT / 2, 27), (-3.2, 25), fontsize=7.5,
-                 ha="center", va="center", arrowprops=dict(arrowstyle="-", color="0.3", lw=0.7),
-                 bbox=dict(fc="w", ec="0.6", lw=0.5, alpha=0.9), zorder=7)
+axes[0].annotate(f"TC 'vertical path'\n(+41.250, right wall,\n1.2 m in; projected)\nSIM {shT:.0f}\nDCS {dsh:.0f}\nΔ {shT - dsh:+.0f} K",
+                 (g.SHAFT / 2, SH_Z), (-3.2, 27), fontsize=7.5, ha="center", va="center",
+                 arrowprops=dict(arrowstyle="-", color="0.3", lw=0.7), bbox=dict(fc="w", ec="0.6", lw=0.5, alpha=0.9), zorder=7)
+print("shaft TC", round(shT, 1))
 axes[0].set_title("T, °C — thermocouples SIM vs DCS 09.12", fontsize=10)
 
 cs = clipped_contour(axes[1], fU, np.linspace(0, 20, 41), "viridis")
