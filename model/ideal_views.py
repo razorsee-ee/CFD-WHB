@@ -159,13 +159,17 @@ ob = S.get("T_out_patch")
 axes[0].annotate(f"outlet (mixed)\nSIM {ob:.0f}\nDCS {DCS_OUT:.0f}\nΔ {ob - DCS_OUT:+.0f} K", (g.X_OUT + 6, (g.Z_OUT_BOT + g.Z_OUT_TOP) / 2),
                  (g.X_OUT + 4, g.Z_OUT_BOT - 5), fontsize=7.5, ha="center", arrowprops=dict(arrowstyle="-", lw=0.7),
                  bbox=dict(fc="w", ec="0.6", lw=0.5), zorder=7)
-for zz in (22, 26, 30):
-    v = probes.get(f"shaftwall_{zz}")
-    if v is not None:
-        axes[0].plot(g.SHAFT / 2, zz, "s", ms=5, mfc="cyan", mec="k", zorder=6)
-        axes[0].text(-0.4, zz, f"{v:.0f}", ha="right", va="center", fontsize=7.5, color="k",
-                     bbox=dict(fc="w", ec="none", alpha=0.8, pad=1))
-axes[0].text(-0.4, 31.5, f"shaft, 0.15 m from\nthe side wall\n(DCS 'vertical path'\n{info.get('dcs_shaft', '~725')}, height unknown)", ha="right", fontsize=7)
+# 'vertical path' thermocouple (Ed 16.12, plan drawing): mid-depth, east side wall, 1.2 m insertion, height unknown
+SH_DEP = 1.2
+shz = np.arange(20, 34.1, 1.0)
+shT = [T[np.argmin((x - g.SHAFT / 2) ** 2 + (y - (g.W / 2 - SH_DEP)) ** 2 + (z - zz) ** 2)] for zz in shz]
+axes[0].plot([g.SHAFT / 2] * 2, [shz[0], shz[-1]], "-", color="cyan", lw=5, solid_capstyle="round", zorder=6)
+axes[0].plot([g.SHAFT / 2] * 2, [shz[0], shz[-1]], "-", color="k", lw=0.8, zorder=6)
+dsh = float(info.get("dcs_shaft", "nan"))
+axes[0].annotate(f"TC 'vertical path'\n(east wall, 1.2 m in,\nheight unknown: z 20–34)\nSIM {min(shT):.0f}–{max(shT):.0f}\nDCS {dsh:.0f}\n"
+                 f"Δ {min(shT) - dsh:+.0f}…{max(shT) - dsh:+.0f} K", (g.SHAFT / 2, 27), (-3.2, 25), fontsize=7.5,
+                 ha="center", va="center", arrowprops=dict(arrowstyle="-", color="0.3", lw=0.7),
+                 bbox=dict(fc="w", ec="0.6", lw=0.5, alpha=0.9), zorder=7)
 axes[0].set_title("T, °C — thermocouples SIM vs DCS 09.12", fontsize=10)
 
 cs = clipped_contour(axes[1], fU, np.linspace(0, 20, 41), "viridis")
