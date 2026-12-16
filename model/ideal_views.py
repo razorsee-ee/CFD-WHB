@@ -35,6 +35,8 @@ ap.add_argument("--time", default="")
 ap.add_argument("--mean", action="store_true")
 ap.add_argument("--tag", default="")
 ap.add_argument("--title", default="")
+ap.add_argument("--dcs_steam", default="252.5,297.2,354.0,403.3,429.0",
+                help="steam T: drum, after SH I, II, IIIa, IIIb (DCS 09.12 stable period: 251.6,298.1,359.1,404.4,434)")
 a = ap.parse_args()
 case = Path(a.case)
 info = dict(l.split(" ", 1) for l in (case / "case_info.txt").read_text().splitlines() if " " in l)
@@ -50,7 +52,7 @@ sfx = f"_{a.tag}" if a.tag else ""
 DCS_TC = dict(zip(("SH1", "SH2", "SH3", "SH4"), (float(v) for v in info.get("dcs_gas", "711.6,684.5,661.4,634.1,622").split(",")[:4])))
 DCS_OUT = float(info.get("dcs_gas", "0,0,0,0,622").split(",")[4])
 DCS_Q = dict(zip(("SH4", "SH3", "SH2", "SH1"), (float(v) for v in info.get("dcs_q", "2.03,2.12,2.11,1.27").split(","))))
-DCS_STEAM = {"in": 252.5, "SH4": 297.2, "SH3": 354.0, "SH2": 403.3, "SH1": 429.0}   # after each stage (II, IIIb by balance)
+DCS_STEAM = dict(zip(("in", "SH4", "SH3", "SH2", "SH1"), map(float, a.dcs_steam.split(","))))   # after each stage (II, IIIb by balance)
 DCS_DP = {"line": 550.0, "two sensors": 275.0}                                     # Pa, Ed 11.12
 STAGE = {"EVAP": "Evaporator", "SH1": "SH IIIb", "SH2": "SH IIIa", "SH3": "SH II", "SH4": "SH I"}
 TC_X = [float(v) for v in info.get("tc_x", "10.66,12.97,16.08,17.65").split(",")]
@@ -163,7 +165,7 @@ for zz in (22, 26, 30):
         axes[0].plot(g.SHAFT / 2, zz, "s", ms=5, mfc="cyan", mec="k", zorder=6)
         axes[0].text(-0.4, zz, f"{v:.0f}", ha="right", va="center", fontsize=7.5, color="k",
                      bbox=dict(fc="w", ec="none", alpha=0.8, pad=1))
-axes[0].text(-0.4, 31.5, "shaft, 0.15 m from\nthe side wall\n(DCS 'vertical path'\n~725, height unknown)", ha="right", fontsize=7)
+axes[0].text(-0.4, 31.5, f"shaft, 0.15 m from\nthe side wall\n(DCS 'vertical path'\n{info.get('dcs_shaft', '~725')}, height unknown)", ha="right", fontsize=7)
 axes[0].set_title("T, °C — thermocouples SIM vs DCS 09.12", fontsize=10)
 
 cs = clipped_contour(axes[1], fU, np.linspace(0, 20, 41), "viridis")
