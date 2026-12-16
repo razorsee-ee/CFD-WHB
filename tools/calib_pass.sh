@@ -3,6 +3,7 @@
 # NB: mapFields overwrites fixedValue patches with the source values -> the inlet T is reset from case_info after it
 # (bug until 16.12 09:00: c1..c5, b1, b2 kept 753 °C from sgg_3).
 #   bash tools/calib_pass.sh <name> <prev_case> <TA> <Rd> <Rw> <R_each: EVAP,IIIb,IIIa,II,I> [iters]
+#   front/rear boiler walls: WR_FRONT=<R for x < X_FRONT (default 10.26)>, rear = <Rw>
 #   model B: DPF=<fac EVAP,IIIb,IIIa,II,I> bash tools/calib_pass.sh ...
 export PATH=/opt/venv/bin:$PATH; source /opt/of14env.sh
 export OMPI_MCA_hwloc_base_binding_policy=none PRTE_MCA_hwloc_default_binding_policy=none
@@ -15,6 +16,6 @@ python3 $REPO/model/make_case_of14.py $N --res 0.15 --ny 16 --np 4 --iters $IT -
  --dcs_gas 700.6,673.8,650.6,623.7,612.6 --dcs_q 2.03,2.19,2.08,1.43 --dcs_shaft 718.1 > $N.make.txt 2>&1 || exit 1
 sed -i -E 's/^writeInterval\s+[0-9]+;/writeInterval   500;/' $N/system/controlDict
 ( cd $N && runApplication blockMesh && { [ -f system/refineMeshDict ] && runApplication refineMesh; true; } && runApplication createZones \
-  && runApplication mapFields ../$PREV -consistent -sourceTime latestTime && foamDictionary 0/T -entry boundaryField/inlet/value -set "uniform $(awk '/^T_IN/{print $2}' case_info.txt)" && runApplication decomposePar && runParallel foamRun && runApplication reconstructPar -latestTime )
+  && runApplication mapFields ../$PREV -consistent -sourceTime latestTime && foamDictionary 0/T -entry boundaryField/inlet/value -set "uniform $(awk '/^T_IN/{print $2}' case_info.txt)" && { [ -z "$WR_FRONT" ] || { foamPostProcess -func writeCellCentres -time 0 > log.writeCellCentres 2>&1 && python3 $REPO/tools/split_wall_R.py . ${X_FRONT:-10.26} $WR_FRONT $RW; }; } && runApplication decomposePar && runParallel foamRun && runApplication reconstructPar -latestTime )
 python3 $REPO/model/whb_summary.py $N > $N/summary.txt 2>&1
 echo DONE

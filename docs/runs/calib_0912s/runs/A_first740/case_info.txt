@@ -1,0 +1,65 @@
+MDOT 84.63281761111111
+CP 1350.5440241758413
+T_IN 1013.15
+P_ABS 111800
+M_GAS 29.191
+wall_R 0.1
+bundle_fac 1.0
+bundle_R 0.0
+bundle_R_each 0.13,0.0794,0.0517,0.0493,0.0611
+dcs_shaft 718.1
+dust_frac 0.7
+dust_um 20.0
+hopper_fill 0.1
+absorb 1.625
+duct_R 0.065
+scenario A
+inlet_profile /root/run/whb_inlet_profile.csv
+RES 0.15
+NY 16
+bundle_nx 0
+corner 0.95
+refine -:2
+Z_ASH 4.411515
+steam_kg_s 13.32
+spray_kg_s 0.53
+spray_h 443.0
+spray_ctrl -
+spray_split 0.094,0.434,0.472
+legacy_props 0
+bundle_dp_fac 1.0
+evap_dp_fac 1.0
+skirts -
+vane -
+vane_low -
+vane_thick 0.0
+cut_inserts 0
+floor -
+hopper2_fill 0.1
+extra_water_t_h 14.0
+gas_kmol 7350.2,1492.1,1282.0,313.1
+dp_fac_each -
+extra_air_nm3_h 10000.0
+extra_n2_nm3_h 2000.0
+X_O2 0.02999789219537433
+X_H2O 0.12282752409603925
+probes before_SH1_top,before_SH1_mid,before_SH1_low,before_SH2_top,before_SH2_mid,before_SH2_low,before_SH3_top,before_SH3_mid,before_SH3_low,before_SH4_top,before_SH4_mid,before_SH4_low,after_SH4_top,after_SH4_mid,after_SH4_low,tc_SH1,tc_SH2,tc_SH3,tc_SH4,outlet_mid,shaftwall_20,shaftwallW_20,shaftmid_20,shaftwall_22,shaftwallW_22,shaftmid_22,shaftwall_24,shaftwallW_24,shaftmid_24,shaftwall_26,shaftwallW_26,shaftmid_26,shaftwall_28,shaftwallW_28,shaftmid_28,shaftwall_30,shaftwallW_30,shaftmid_30,shaftwall_32,shaftwallW_32,shaftmid_32,shaftwall_34,shaftwallW_34,shaftmid_34
+dcs_gas 700.6,673.8,650.6,623.7,612.6
+dcs_q 2.03,2.19,2.08,1.43
+tc_x 10.66,12.97,16.08,17.65
+tc_depth 1.6
+Ta_EVAP 523.15
+Av_EVAP 17.832105750415547
+Ta_SH1 681.25
+Av_SH1 18.106445838883452
+Ta_SH2 647.3499999999999
+Av_SH2 18.106445838883452
+Ta_SH3 600.95
+Av_SH3 18.10644583888341
+Ta_SH4 547.75
+Av_SH4 18.10644583888341
+htc_EVAP 0:6.8505 0.25:6.9035 0.5:6.9532 1:7.0189 1.5:7.0648 2:7.1004 3:7.1539 4:7.1937 5:7.2251 6:7.2509 7:7.2727 8:7.2915 10:7.3224 12:7.3472 15:7.3765 20:7.4126 30:7.4593
+htc_SH1 0:10.155 0.25:10.314 0.5:10.456 1:10.641 1.5:10.768 2:10.865 3:11.008 4:11.113 5:11.196 6:11.263 7:11.319 8:11.366 10:11.445 12:11.507 15:11.58 20:11.669 30:11.783
+htc_SH2 0:13.849 0.25:14.207 0.5:14.524 1:14.935 1.5:15.217 2:15.433 3:15.754 4:15.99 5:16.173 6:16.323 7:16.449 8:16.556 10:16.732 12:16.872 15:17.036 20:17.236 30:17.492
+htc_SH3 0:14.04 0.25:14.479 0.5:14.858 1:15.344 1.5:15.675 2:15.927 3:16.299 4:16.57 5:16.78 6:16.951 7:17.093 8:17.215 10:17.414 12:17.571 15:17.755 20:17.978 30:18.262
+htc_SH4 0:11.854 0.25:12.22 0.5:12.523 1:12.905 1.5:13.16 2:13.351 3:13.63 4:13.83 5:13.984 6:14.108 7:14.211 8:14.298 10:14.44 12:14.55 15:14.679 20:14.834 30:15.029
